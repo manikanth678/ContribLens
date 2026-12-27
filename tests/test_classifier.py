@@ -174,3 +174,34 @@ def test_classify_issue_is_deterministic():
     a = classify_issue(_load("yellow_ownership_claim.json"), now=NOW)
     b = classify_issue(_load("yellow_ownership_claim.json"), now=NOW)
     assert a == b
+# --- classify_if_complete ---
+
+def test_classify_if_complete_complete_passthrough():
+    from engine.classifier import classify_if_complete
+    ev = _load("green_available.json")
+    out = classify_if_complete(ev, now=NOW)
+    assert out["status"] == "green"
+
+
+def test_classify_if_complete_failed_is_gray():
+    from engine.classifier import classify_if_complete
+    ev = _load("gray_retrieval_failed.json")
+    out = classify_if_complete(ev, now=NOW)
+    assert out["status"] == "gray"
+    assert any("retrieval failed" in r.lower() for r in out["reasons"])
+
+
+def test_classify_if_complete_partial_no_signals_is_gray():
+    from engine.classifier import classify_if_complete
+    ev = _load("green_available.json")
+    ev["retrieval_status"] = "partial"
+    out = classify_if_complete(ev, now=NOW)
+    assert out["status"] == "gray"
+    assert any("partial" in r.lower() for r in out["reasons"])
+
+
+def test_classify_if_complete_never_raises_on_garbage():
+    from engine.classifier import classify_if_complete
+    out = classify_if_complete({"nonsense": True})
+    assert out["status"] == "gray"
+    assert set(out) == {"status", "reasons", "next_action", "evidence_urls", "signals"}
