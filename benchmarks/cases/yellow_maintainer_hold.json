@@ -1,0 +1,26 @@
+{
+  "issue": {
+    "number": 109,
+    "title": "New settings UI",
+    "body": "Redesign the settings page.",
+    "state": "open",
+    "author": "alice",
+    "created_at": "2026-12-10T09:00:00Z",
+    "updated_at": "2026-12-12T09:00:00Z",
+    "closed_at": null,
+    "html_url": "https://github.com/acme/widget/issues/109",
+    "assignees": []
+  },
+  "comments": [
+    {
+      "author": "dave",
+      "author_association": "OWNER",
+      "body": "Let's wait for the design discussion to settle before anyone starts.",
+      "created_at": "2026-12-12T09:00:00Z",
+      "html_url": "https://github.com/acme/widget/issues/109#issuecomment-1"
+    }
+  ],
+  "pull_requests": [],
+  "retrieval_status": "complete",
+  "errors": []
+}

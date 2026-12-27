@@ -2,6 +2,15 @@
 
 The V0.1 Python backend searches public GitHub repositories and issues, then collects evidence for the classifier. Run commands from the repository root.
 
+## Classification
+
+ContribLens uses a deterministic classifier that returns four states:
+
+- Green: Available
+- Yellow: Caution
+- Red: Taken
+- Gray: Unknown
+
 ## Setup
 
 Use Python 3.12. In PowerShell, create the environment once and activate it in each new shell.

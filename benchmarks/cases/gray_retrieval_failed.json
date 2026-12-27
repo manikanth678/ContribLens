@@ -1,0 +1,18 @@
+{
+  "issue": {
+    "number": 113,
+    "title": "Retrieval failed",
+    "body": "",
+    "state": "open",
+    "author": "alice",
+    "created_at": "2026-12-10T09:00:00Z",
+    "updated_at": "2026-12-10T09:00:00Z",
+    "closed_at": null,
+    "html_url": "https://github.com/acme/widget/issues/113",
+    "assignees": []
+  },
+  "comments": [],
+  "pull_requests": [],
+  "retrieval_status": "failed",
+  "errors": ["HTTP 404 fetching comments for issue 113"]
+}

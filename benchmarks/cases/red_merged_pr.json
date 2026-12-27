@@ -1,0 +1,30 @@
+{
+  "issue": {
+    "number": 105,
+    "title": "Add version flag",
+    "body": "Add --version flag to CLI.",
+    "state": "open",
+    "author": "alice",
+    "created_at": "2026-12-08T09:00:00Z",
+    "updated_at": "2026-12-15T09:00:00Z",
+    "closed_at": null,
+    "html_url": "https://github.com/acme/widget/issues/105",
+    "assignees": []
+  },
+  "comments": [],
+  "pull_requests": [
+    {
+      "number": 205,
+      "title": "Add --version flag",
+      "body": "Fixes #105",
+      "state": "closed",
+      "merged": true,
+      "merged_at": "2026-12-15T08:00:00Z",
+      "author": "bob",
+      "linked_issue": 105,
+      "html_url": "https://github.com/acme/widget/pull/205"
+    }
+  ],
+  "retrieval_status": "complete",
+  "errors": []
+}

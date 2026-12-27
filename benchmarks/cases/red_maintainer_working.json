@@ -1,0 +1,26 @@
+{
+  "issue": {
+    "number": 107,
+    "title": "Rework auth module",
+    "body": "Auth module needs rework.",
+    "state": "open",
+    "author": "alice",
+    "created_at": "2026-12-10T09:00:00Z",
+    "updated_at": "2026-12-12T09:00:00Z",
+    "closed_at": null,
+    "html_url": "https://github.com/acme/widget/issues/107",
+    "assignees": []
+  },
+  "comments": [
+    {
+      "author": "dave",
+      "author_association": "MEMBER",
+      "body": "I'm working on this, will open a PR soon.",
+      "created_at": "2026-12-12T09:00:00Z",
+      "html_url": "https://github.com/acme/widget/issues/107#issuecomment-1"
+    }
+  ],
+  "pull_requests": [],
+  "retrieval_status": "complete",
+  "errors": []
+}

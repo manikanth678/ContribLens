@@ -1,0 +1,30 @@
+{
+  "issue": {
+    "number": 104,
+    "title": "Support YAML config",
+    "body": "Parse YAML config files.",
+    "state": "open",
+    "author": "alice",
+    "created_at": "2026-12-10T09:00:00Z",
+    "updated_at": "2026-12-12T09:00:00Z",
+    "closed_at": null,
+    "html_url": "https://github.com/acme/widget/issues/104",
+    "assignees": []
+  },
+  "comments": [],
+  "pull_requests": [
+    {
+      "number": 204,
+      "title": "Add YAML config support",
+      "body": "Fixes #104",
+      "state": "open",
+      "merged": false,
+      "merged_at": null,
+      "author": "bob",
+      "linked_issue": 104,
+      "html_url": "https://github.com/acme/widget/pull/204"
+    }
+  ],
+  "retrieval_status": "complete",
+  "errors": []
+}
