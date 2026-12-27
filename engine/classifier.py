@@ -162,17 +162,18 @@ def classify_issue(
         "evidence_urls": evidence_urls,
         "signals": [s.to_dict() for s in signals],
     }
- def classify_if_complete(
+def classify_if_complete(
     evidence: dict,
     now=None,
     max_age_days: int = 90,
 ) -> dict:
     """
     Backend-facing entry point. Never raises.
+
     - complete  -> classify_issue() result unchanged
-    - partial   -> gray, with a partial-retrieval reason
-    - failed    -> gray, with the retrieval errors in reasons
-    - malformed -> gray, with an "invalid" reason
+    - partial   -> gray result with a partial-retrieval reason
+    - failed    -> gray result with the retrieval errors in reasons
+    - malformed -> gray result with an "invalid" reason
     """
     try:
         result = classify_issue(evidence, now=now, max_age_days=max_age_days)
@@ -206,3 +207,4 @@ def classify_issue(
         "evidence_urls": result.get("evidence_urls", []),
         "signals": result.get("signals", []),
     }
+ 
