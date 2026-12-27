@@ -1,0 +1,33 @@
+{
+  "issue": {
+    "number": 102,
+    "title": "Improve docs for setup",
+    "body": "Setup steps are unclear.",
+    "state": "open",
+    "author": "alice",
+    "created_at": "2026-12-11T09:00:00Z",
+    "updated_at": "2026-12-12T12:00:00Z",
+    "closed_at": null,
+    "html_url": "https://github.com/acme/widget/issues/102",
+    "assignees": []
+  },
+  "comments": [
+    {
+      "author": "bob",
+      "author_association": "CONTRIBUTOR",
+      "body": "Thanks for reporting this!",
+      "created_at": "2026-12-11T10:00:00Z",
+      "html_url": "https://github.com/acme/widget/issues/102#issuecomment-1"
+    },
+    {
+      "author": "carol",
+      "author_association": "NONE",
+      "body": "I'm also seeing this bug on my machine.",
+      "created_at": "2026-12-12T12:00:00Z",
+      "html_url": "https://github.com/acme/widget/issues/102#issuecomment-2"
+    }
+  ],
+  "pull_requests": [],
+  "retrieval_status": "complete",
+  "errors": []
+}
