@@ -162,3 +162,47 @@ def classify_issue(
         "evidence_urls": evidence_urls,
         "signals": [s.to_dict() for s in signals],
     }
+ def classify_if_complete(
+    evidence: dict,
+    now=None,
+    max_age_days: int = 90,
+) -> dict:
+    """
+    Backend-facing entry point. Never raises.
+    - complete  -> classify_issue() result unchanged
+    - partial   -> gray, with a partial-retrieval reason
+    - failed    -> gray, with the retrieval errors in reasons
+    - malformed -> gray, with an "invalid" reason
+    """
+    try:
+        result = classify_issue(evidence, now=now, max_age_days=max_age_days)
+    except Exception as exc:
+        return {
+            "status": "gray",
+            "reasons": [f"Evidence is invalid: {exc}"],
+            "next_action": "Ask the retriever to fix the evidence JSON and re-run.",
+            "evidence_urls": [],
+            "signals": [],
+        }
+
+    status = evidence.get("retrieval_status") if isinstance(evidence, dict) else None
+    if status == "complete":
+        return result
+
+    errors = evidence.get("errors") if isinstance(evidence, dict) else []
+    reasons = list(result.get("reasons") or [])
+    if status == "partial":
+        reasons.append("Evidence retrieval was partial; result may be incomplete.")
+    elif status == "failed":
+        reasons = (
+            [f"Evidence retrieval failed: {'; '.join(map(str, errors))}"]
+            if errors else ["Evidence retrieval failed."]
+        )
+    return {
+        "status": "gray",
+        "reasons": reasons,
+        "next_action": result.get("next_action",
+                                  "Re-run retrieval or fetch the issue manually."),
+        "evidence_urls": result.get("evidence_urls", []),
+        "signals": result.get("signals", []),
+    }
