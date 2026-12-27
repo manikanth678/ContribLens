@@ -1,0 +1,18 @@
+{
+  "issue": {
+    "number": 106,
+    "title": "Duplicate of #99",
+    "body": "Same as #99.",
+    "state": "closed",
+    "author": "alice",
+    "created_at": "2026-12-09T09:00:00Z",
+    "updated_at": "2026-12-10T09:00:00Z",
+    "closed_at": "2026-12-10T09:00:00Z",
+    "html_url": "https://github.com/acme/widget/issues/106",
+    "assignees": []
+  },
+  "comments": [],
+  "pull_requests": [],
+  "retrieval_status": "complete",
+  "errors": []
+}
