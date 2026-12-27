@@ -30,8 +30,13 @@ YELLOW_KINDS = {
 }
 
 
-def _empty_result(status: str, reasons: list[str], next_action: str,
-                  evidence_urls: list[str], signals: list[dict]) -> dict[str, Any]:
+def _empty_result(
+    status: str,
+    reasons: list[str],
+    next_action: str,
+    evidence_urls: list[str],
+    signals: list[dict],
+) -> dict[str, Any]:
     return {
         "status": status,
         "reasons": reasons,
@@ -147,7 +152,9 @@ def classify_issue(
     reasons = [s.text for s in active]
     if not reasons and status == "green":
         reasons = ["Issue is open with no assignees, linked PRs, or ownership claims."]
-    if retrieval_status == "partial":
+    if retrieval_status == "partial" and not any(
+        "partial" in r.lower() for r in reasons
+    ):
         reasons.append("Evidence retrieval was partial; result may be incomplete.")
 
     evidence_urls = _collect_urls(active)
@@ -162,13 +169,14 @@ def classify_issue(
         "evidence_urls": evidence_urls,
         "signals": [s.to_dict() for s in signals],
     }
+
+
 def classify_if_complete(
     evidence: dict,
     now=None,
     max_age_days: int = 90,
 ) -> dict:
-    """
-    Backend-facing entry point. Never raises.
+    """Backend-facing entry point. Never raises.
 
     - complete  -> classify_issue() result unchanged
     - partial   -> gray result with a partial-retrieval reason
@@ -193,18 +201,21 @@ def classify_if_complete(
     errors = evidence.get("errors") if isinstance(evidence, dict) else []
     reasons = list(result.get("reasons") or [])
     if status == "partial":
-        reasons.append("Evidence retrieval was partial; result may be incomplete.")
+        if not any("partial" in r.lower() for r in reasons):
+            reasons.append("Evidence retrieval was partial; result may be incomplete.")
     elif status == "failed":
         reasons = (
             [f"Evidence retrieval failed: {'; '.join(map(str, errors))}"]
-            if errors else ["Evidence retrieval failed."]
+            if errors
+            else ["Evidence retrieval failed."]
         )
     return {
         "status": "gray",
         "reasons": reasons,
-        "next_action": result.get("next_action",
-                                  "Re-run retrieval or fetch the issue manually."),
+        "next_action": result.get(
+            "next_action",
+            "Re-run retrieval or fetch the issue manually.",
+        ),
         "evidence_urls": result.get("evidence_urls", []),
         "signals": result.get("signals", []),
     }
- 
