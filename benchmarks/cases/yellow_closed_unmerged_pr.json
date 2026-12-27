@@ -1,0 +1,30 @@
+{
+  "issue": {
+    "number": 110,
+    "title": "Add dark mode",
+    "body": "Dark mode toggle.",
+    "state": "open",
+    "author": "alice",
+    "created_at": "2026-12-10T09:00:00Z",
+    "updated_at": "2026-12-15T09:00:00Z",
+    "closed_at": null,
+    "html_url": "https://github.com/acme/widget/issues/110",
+    "assignees": []
+  },
+  "comments": [],
+  "pull_requests": [
+    {
+      "number": 210,
+      "title": "Add dark mode toggle",
+      "body": "Implements #110",
+      "state": "closed",
+      "merged": false,
+      "merged_at": null,
+      "author": "bob",
+      "linked_issue": 110,
+      "html_url": "https://github.com/acme/widget/pull/210"
+    }
+  ],
+  "retrieval_status": "complete",
+  "errors": []
+}
