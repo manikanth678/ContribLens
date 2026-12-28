@@ -6,30 +6,25 @@ import argparse
 import json
 import sys
 
+from backend.inputs import parse_issue
 from engine.classifier import classify_if_complete
 
 STATUS_EMOJI = {"green": "🟢", "yellow": "🟡", "red": "🔴", "gray": "⚪"}
 STATUS_LABEL = {
-    "green": "Available", "yellow": "Caution",
-    "red": "Taken", "gray": "Unknown",
+    "green": "Available",
+    "yellow": "Caution",
+    "red": "Taken",
+    "gray": "Unknown",
 }
 
 
 def parse_issue_url(url: str) -> tuple[str, int]:
-    """Return (owner/repo, issue_number) or raise ValueError."""
-    parts = url.strip().rstrip("/").split("/")
-    if "github.com" not in parts:
-        raise ValueError(f"not a GitHub URL: {url}")
-    i = parts.index("github.com")
-    if len(parts) < i + 4:
-        raise ValueError(f"not an issue URL: {url}")
-    owner, repo, kind, number = parts[i + 1], parts[i + 2], parts[i + 3], parts[i + 4]
-    if kind != "issues":
-        raise ValueError(f"not an issue URL (expected /issues/<n>): {url}")
+    """Adapter around backend.inputs.parse_issue returning (owner/repo, number)."""
     try:
-        return f"{owner}/{repo}", int(number)
-    except ValueError as exc:
-        raise ValueError(f"issue number is not an integer: {number}") from exc
+        owner, repo, number = parse_issue(url)
+    except Exception as exc:
+        raise ValueError(f"invalid GitHub issue URL: {url}") from exc
+    return f"{owner}/{repo}", int(number)
 
 
 def _format_human(result: dict) -> str:
@@ -58,8 +53,11 @@ def main(argv: list[str] | None = None) -> int:
         description="Investigate a public GitHub issue and classify it."
     )
     parser.add_argument("url", help="Full GitHub issue URL")
-    parser.add_argument("--json", action="store_true",
-                        help="Print raw result JSON instead of a report.")
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Print raw result JSON instead of a report.",
+    )
     args = parser.parse_args(argv)
 
     try:
