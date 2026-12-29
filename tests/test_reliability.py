@@ -65,7 +65,10 @@ def test_red_reasons_and_next_action():
 def test_yellow_reasons_and_next_action():
     result = classify_if_complete(_load("yellow_maintainer_hold.json"), now=NOW)
     assert result["reasons"]
-    assert "wait" in result["next_action"].lower() or "discussion" in result["next_action"].lower()
+    assert (
+        "wait" in result["next_action"].lower()
+        or "discussion" in result["next_action"].lower()
+    )
 
 
 def test_gray_reasons_and_next_action():
@@ -93,7 +96,13 @@ def test_signals_have_required_fields():
 def test_classify_if_complete_never_raises():
     result = classify_if_complete({"bad": "payload"})
     assert result["status"] == "gray"
-    assert set(result) == {"status", "reasons", "next_action", "evidence_urls", "signals"}
+    assert set(result) == {
+        "status",
+        "reasons",
+        "next_action",
+        "evidence_urls",
+        "signals",
+    }
 
 
 def test_partial_retrieval_no_signals_is_gray():
@@ -102,10 +111,18 @@ def test_partial_retrieval_no_signals_is_gray():
     assert classify_if_complete(ev, now=NOW)["status"] == "gray"
 
 
-def test_partial_retrieval_with_red_is_red():
+def test_partial_retrieval_with_red_raw_classifier_is_red():
     ev = _load("red_assigned.json")
     ev["retrieval_status"] = "partial"
-    assert classify_if_complete(ev, now=NOW)["status"] == "red"
+    assert classify_issue(ev, now=NOW)["status"] == "red"
+
+
+def test_partial_retrieval_with_red_forces_gray_in_classify_if_complete():
+    ev = _load("red_assigned.json")
+    ev["retrieval_status"] = "partial"
+    result = classify_if_complete(ev, now=NOW)
+    assert result["status"] == "gray"
+    assert any("partial" in r.lower() for r in result["reasons"])
 
 
 def test_fixture_expected_names():
