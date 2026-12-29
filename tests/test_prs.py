@@ -66,7 +66,8 @@ def test_cross_repo_dedup_verified_draft_reviews():
         [],
     ]
     result = collect_evidence(client, "lib", "core", 7)
-    assert result["errors"] == []
+    assert result["retrieval_status"] == "partial"
+    assert result["errors"] == [{"source": "verified_links", "error": "UnavailableLinkedPR"}]
     assert "secret" not in json.dumps(result)
     assert client.get.call_count == 4
     assert "includeClosedPrs: true" in client.graphql.call_args.args[0]

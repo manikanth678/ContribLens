@@ -47,13 +47,21 @@ def verified_links(client, owner, repo, number, errors):
     if repository["visibility"] != "PUBLIC":
         raise ValueError("Expected a public repository")
     links = repository["issue"]["closedByPullRequestsReferences"]
-    if links["pageInfo"]["hasNextPage"]:
+    more = links["pageInfo"]["hasNextPage"]
+    if type(more) is not bool or not isinstance(links["nodes"], list):
+        raise ValueError("Invalid verified link connection")
+    if more:
         if errors is None:
             raise ValueError("GitHub link limit exceeded")
         errors.append({"source": "verified_links", "error": "LinkLimitExceeded"})
     for node in links["nodes"]:
         if node["repository"]["visibility"] == "PUBLIC":
             yield parse_issue(node["repository"]["nameWithOwner"], node["number"])
+        elif errors is not None:
+            # Never publish a restricted repository's name or PR number.
+            errors.append({"source": "verified_links", "error": "UnavailableLinkedPR"})
+        else:
+            raise ValueError("Cannot inspect a non-public linked PR")
 
 
 def timeline_reference(event):
