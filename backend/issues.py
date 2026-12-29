@@ -23,6 +23,7 @@ def get_issue(client, owner, repo, issue_number):
         "state": issue["state"],
         "author": (issue.get("user") or {}).get("login"),
         "author_association": issue.get("author_association"),
+        "comment_count": issue.get("comments"),
         "labels": [
             label["name"] for label in issue["labels"]
         ],

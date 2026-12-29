@@ -41,6 +41,11 @@ def collect_evidence(client, owner, repo, issue_number):
         evidence["comments"] = fetch(
             "comments", lambda: get_issue_comments(client, *target, errors=evidence["errors"]), []
         )
+        # A missing Link header or a shifting page boundary can hide comments.
+        expected = issue.get("comment_count")
+        seen_ids = {c["id"] for c in evidence["comments"] if type(c["id"]) is int}
+        if isinstance(expected, int) and len(seen_ids) < expected:
+            evidence["errors"].append({"source": "comments", "error": "IncompleteCommentCount"})
         timeline = fetch(
             "timeline", lambda: get_issue_timeline(client, *target, errors=evidence["errors"]), []
         )

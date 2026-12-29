@@ -23,6 +23,7 @@ def raw():
     )
     return {
         "repository": "org/repo",
+        "pr_discovery_scope": ["timeline_cross_references", "issue_body", "comments", "verified_links"],
         "issue": dict(
             common, number=123, title="Bug", state="open", labels=["bug"],
             assignees=[], url=f"{repo}/issues/123", closed_at=None,
@@ -87,6 +88,8 @@ def test_contract_and_classifier_handoff(raw):
     {"reviews": [{}]},
     {"fetched_at": "invalid"},
     {"pull_requests": [None]},
+    {"pr_discovery_scope": []},
+    {"pr_discovery_scope": None},
 ])
 def test_fail_closed_on_partial_or_malformed_data(raw, changes):
     classifier = Mock(return_value="available")

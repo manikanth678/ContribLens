@@ -124,6 +124,11 @@ def to_classifier_evidence(raw):
     if raw_issue is not None or not errors:
         issue = project(_Issue, raw_issue, "issue")
 
+    # A successful anonymous REST run cannot rule out manually linked PRs.
+    scope = raw.get("pr_discovery_scope")
+    if issue and (not isinstance(scope, list) or "verified_links" not in scope):
+        errors.append({"source": "verified_links", "error": "MissingVerifiedLinkCoverage"})
+
     def records(source, model):
         rows = raw.get(source)
         if not isinstance(rows, list):

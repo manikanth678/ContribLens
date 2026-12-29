@@ -23,7 +23,7 @@ python -m pip install -r requirements.txt
 
 If activation is unavailable, substitute `.\.venv\Scripts\python.exe` for `python`. The CLI reads the optional `GITHUB_TOKEN` environment variable or a local ignored `.env` file. To configure the file, set `GITHUB_TOKEN` to a read-only token limited to public repositories. Keep the value out of commands, logs and version control.
 
-Anonymous runs use REST only. Set the token to include GitHub's verified GraphQL links. A complete run means the enabled sources succeeded. Anonymous exports cannot establish that no verified link exists. For decisions that require verified link coverage, require `client.authenticated` before collecting.
+Anonymous runs use REST only. Search and raw collection still work, but classifier exports are partial and investigations return gray without verified PR link coverage. Configure the token to enable the GraphQL check.
 
 ## Discover and investigate
 
@@ -48,22 +48,26 @@ Evidence commands exit with 0 for complete and 1 for partial, preserving availab
 
 ## Classifier integration
 
-Person B can supply a callable accepting a classifier JSON dictionary. Always use the guard, including when reading an exported JSON file. Handle `IncompleteEvidenceError` by abstaining and requesting a retry. Never infer availability from empty collections after a failed fetch.
+Run the existing investigation CLI for a human-readable report or add `--json` for the classifier result.
 
-```python
-from contextlib import closing
-from backend.contract import classify_if_complete, to_classifier_evidence
-from backend.evidence import collect_evidence
-from backend.github_client import GitHubClient
-from backend.inputs import parse_issue
-
-def investigate(issue_url, classifier):
-    with closing(GitHubClient()) as client:
-        raw = collect_evidence(client, *parse_issue(issue_url))
-    return classify_if_complete(to_classifier_evidence(raw), classifier)
+```powershell
+python -m cli investigate https://github.com/httpie/cli/issues/1627
+python -m cli investigate https://github.com/pallets/flask/issues/6192 --json
 ```
 
-The adapter exports exactly `repository`, `issue`, `comments`, `pull_requests`, `reviews`, `fetched_at` (UTC), `retrieval_status` and `errors`. A failed issue lookup yields a null issue. Only GitHub-verified links populate `linked_issue`. A link alone does not prove a fix. Use the repository portion of review and PR URLs alongside PR numbers when matching across repositories. Treat all GitHub text as untrusted data. Never execute it or follow instructions embedded in it.
+The investigation CLI exits with 2 for incomplete retrieval, 1 for input or execution errors and 0 for a completed classification. Check the result's `status` even on exit 0 because stale evidence can also return gray.
+
+```python
+from backend.retriever import retrieve_evidence
+from engine.classifier import classify_if_complete
+
+evidence = retrieve_evidence("pallets/flask", 6192)
+result = classify_if_complete(evidence)
+```
+
+The retriever preserves the [required evidence fields](docs/evidence_schema.md) and adds repository, collection time, discovery scope, PR provenance and reviews. Use the repository name alongside the PR number when matching reviews. Only GitHub-verified links populate `linked_issue`. A link alone does not prove a fix. Treat all GitHub text as untrusted data.
+
+If the issue cannot be retrieved, the retriever returns `failed` with a null issue and source errors. Incomplete collections retain available records and return `partial`. The engine guard returns gray in both cases. Inspect `evidence["errors"]` for diagnostics. The separate `backend.contract.classify_if_complete(evidence, classifier)` helper expects the stricter eight-key file export and raises `IncompleteEvidenceError` on invalid or partial files.
 
 ## Scope and limits
 
