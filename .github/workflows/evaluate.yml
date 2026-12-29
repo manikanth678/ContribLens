@@ -1,0 +1,24 @@
+name: evaluate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Run evaluation
+        run: python -m benchmarks.evaluate --fixtures --real
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
