@@ -2,7 +2,7 @@ name: tests
 
 on:
   push:
-    branches: [main, feat/classifier-integration]
+    branches: [main, feat/classifier-integration,  feat/classifier-evaluation]
   pull_request:
     branches: [main]
 
