@@ -142,3 +142,11 @@ def test_search_pagination(monkeypatch, max_pages, expected):
     assert result["incomplete_results"] is True
     assert len(result["items"]) == expected
     assert result["total_count"] == 350
+
+@pytest.mark.parametrize("url", [
+    "https://gıthub.com/a/b/issues/4", "https://github.com/a/b/issues/4?bad\\path",
+    "https://github.com/a/b/issues/4#%xx", "https://github.com/a/b/issues/4#bad#anchor",
+])
+def test_reject_malformed_issue_url(url):
+    with pytest.raises(ValueError):
+        parse_issue(url)

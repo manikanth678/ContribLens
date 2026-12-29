@@ -46,9 +46,9 @@ def main(argv=None):
             if args.output:
                 write_evidence(result, args.output)
                 print(result["retrieval_status"], file=sys.stderr)
-                return int(result["retrieval_status"] == "partial")
+                return int(result["retrieval_status"] != "complete")
         print(json.dumps(result, indent=2))
-        return int(result.get("retrieval_status") == "partial")
+        return int(result.get("retrieval_status", "complete") != "complete")
     except GitHubRateLimitError:
         parser.error("GitHub rate limit reached. Wait for the limit to reset.")
     except httpx.HTTPStatusError as error:

@@ -4,8 +4,8 @@ import re
 
 import httpx
 
-from backend.github_client import collect_pages, fetch_error
-from backend.inputs import parse_issue
+from backend.github_client import collect_pages, collect_records, fetch_error
+from backend.inputs import parse_issue, verify_source_url
 
 MAX_CANDIDATES = 20
 FETCH_ERRORS = (httpx.HTTPError, httpx.InvalidURL, ValueError, KeyError, TypeError, AttributeError)
@@ -16,6 +16,7 @@ query IssueLinks($owner: String!, $repo: String!, $number: Int!, $limit: Int!) {
     visibility
     issue(number: $number) {
       closedByPullRequestsReferences(first: $limit, includeClosedPrs: true) {
+        totalCount
         pageInfo { hasNextPage }
         nodes { number repository { nameWithOwner visibility } }
       }
@@ -47,30 +48,41 @@ def verified_links(client, owner, repo, number, errors):
     if repository["visibility"] != "PUBLIC":
         raise ValueError("Expected a public repository")
     links = repository["issue"]["closedByPullRequestsReferences"]
-    more = links["pageInfo"]["hasNextPage"]
-    if type(more) is not bool or not isinstance(links["nodes"], list):
+    page_info = links.get("pageInfo")
+    more = page_info.get("hasNextPage") if isinstance(page_info, dict) else None
+    if not isinstance(links["nodes"], list):
         raise ValueError("Invalid verified link connection")
-    if more:
+    total = links.get("totalCount")
+    if more is not False or type(total) is not int or total != len(links["nodes"]):
         if errors is None:
-            raise ValueError("GitHub link limit exceeded")
-        errors.append({"source": "verified_links", "error": "LinkLimitExceeded"})
-    for node in links["nodes"]:
+            raise ValueError("Incomplete GitHub link connection")
+        errors.append({"source": "verified_links",
+                       "error": "LinkLimitExceeded" if more is True else "InvalidPageInfo"})
+
+    def parse(node):
         if node["repository"]["visibility"] == "PUBLIC":
-            yield parse_issue(node["repository"]["nameWithOwner"], node["number"])
+            return parse_issue(node["repository"]["nameWithOwner"], node["number"])
         elif errors is not None:
             # Never publish a restricted repository's name or PR number.
             errors.append({"source": "verified_links", "error": "UnavailableLinkedPR"})
         else:
             raise ValueError("Cannot inspect a non-public linked PR")
 
+    yield from collect_records(links["nodes"], "verified_links", errors, parse)
+
 
 def timeline_reference(event):
+    if not isinstance(event["event"], str) or not re.fullmatch("[a-z0-9_-]+", event["event"]):
+        raise ValueError("Invalid timeline event")
     if event["event"] != "cross-referenced":
         return None
     issue = event["source"]["issue"]
-    if (issue.get("repository") or {}).get("private"):
-        return None
+    repository = issue.get("repository") or {}
+    if repository.get("private") or repository.get("visibility", "public") != "public":
+        raise ValueError("Restricted timeline source")
     if "pull_request" not in issue:
+        if type(issue.get("number")) is not int or issue["number"] <= 0:
+            raise ValueError("Invalid timeline issue")
         return None
     match = _API_PR.fullmatch(issue["pull_request"]["url"])
     if not match:
@@ -81,9 +93,10 @@ def timeline_reference(event):
 def get_pull_request(client, owner, repo, pr_number):
     owner, repo, pr_number = parse_issue(f"{owner}/{repo}", pr_number)
     pr = client.get(f"/repos/{owner}/{repo}/pulls/{pr_number}")
-    if (pr["number"] != pr_number or
+    if (type(pr["number"]) is not int or pr["number"] != pr_number or
             pr["base"]["repo"]["full_name"].lower() != f"{owner}/{repo}".lower() or
-            pr["base"]["repo"].get("private")):
+            pr["base"]["repo"].get("private") or
+            pr["base"]["repo"].get("visibility", "public") != "public"):
         raise ValueError("Unexpected pull request")
 
     return {
@@ -95,7 +108,8 @@ def get_pull_request(client, owner, repo, pr_number):
         "merged": pr["merged"],
         "draft": pr.get("draft"),
         "author": (pr.get("user") or {}).get("login"),
-        "url": pr["html_url"],
+        "author_association": pr.get("author_association"),
+        "url": verify_source_url(pr["html_url"], f"https://github.com/{owner}/{repo}/pull/{pr_number}"),
         "created_at": pr["created_at"],
         "updated_at": pr["updated_at"],
         "closed_at": pr.get("closed_at"),
@@ -195,15 +209,21 @@ def get_pr_reviews(client, owner, repo, pr_number, *, errors=None):
         f"reviews:{owner}/{repo}#{pr_number}", errors
     )
 
-    return [
-        {
-            "id": review["id"],
+    def parse(review):
+        if review["state"] == "PENDING":
+            return None
+        rid = review["id"]
+        if type(rid) is not int or rid <= 0:
+            raise ValueError("Invalid review ID")
+        url = f"https://github.com/{owner}/{repo}/pull/{pr_number}#pullrequestreview-{rid}"
+        return {
+            "id": rid,
             "author": (review.get("user") or {}).get("login"),
             "state": review["state"],
             "body": review["body"],
-            "url": review["html_url"],
+            "url": verify_source_url(review["html_url"], url),
             "submitted_at": review.get("submitted_at"),
             "author_association": review.get("author_association")
         }
-        for review in data if review["state"] != "PENDING"
-    ]
+
+    return collect_records(data, f"reviews:{owner}/{repo}#{pr_number}", errors, parse)

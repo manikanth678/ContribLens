@@ -23,7 +23,23 @@ python -m pip install -r requirements.txt
 
 If activation is unavailable, substitute `.\.venv\Scripts\python.exe` for `python`. The CLI reads the optional `GITHUB_TOKEN` environment variable or a local ignored `.env` file. To configure the file, set `GITHUB_TOKEN` to a read-only token limited to public repositories. Keep the value out of commands, logs and version control.
 
-Anonymous runs use REST only. Search and raw collection still work, but classifier exports are partial and investigations return gray without verified PR link coverage. Configure the token to enable the GraphQL check.
+Anonymous runs use REST only. Search still works, but both raw and classifier evidence are partial and investigations return gray without verified PR link coverage. Configure the token to enable the GraphQL check.
+
+### Windows Command Prompt
+
+Run from the repository root. Skip the first command if the Python 3.12 environment already exists.
+
+```bat
+py -3.12 -m venv .venv
+call .venv\Scripts\activate.bat
+python -m pip install -r requirements.txt
+python -m pip check
+python -m pytest -q
+python -m compileall -q backend cli engine tests
+git diff --check
+```
+
+The tests run offline. For a separate public API smoke check, run `python -m cli investigate "https://github.com/google/langextract/issues/709" --json` and then `echo %ERRORLEVEL%`. Live results change as contributors update issues.
 
 ## Discover and investigate
 
@@ -44,7 +60,7 @@ python -m backend.evidence pallets flask 6192
 python -m backend.contract pallets flask 6192 --output evidence_for_b.json
 ```
 
-Evidence commands exit with 0 for complete and 1 for partial, preserving available evidence and reporting failures in `errors`. Usage and file errors exit with 2. Only consume a file after a successful command. An unsuccessful write may leave an older file in place. Regenerate legacy snapshots that lack required fields.
+Evidence commands exit with 0 for complete and 1 for partial or failed, preserving available evidence and reporting failures in `errors`. Usage and file errors exit with 2. Only consume a file after a successful command. An unsuccessful write may leave an older file in place. Regenerate legacy snapshots that lack required fields.
 
 ## Classifier integration
 
@@ -55,7 +71,7 @@ python -m cli investigate https://github.com/httpie/cli/issues/1627
 python -m cli investigate https://github.com/pallets/flask/issues/6192 --json
 ```
 
-The investigation CLI exits with 2 for incomplete retrieval, 1 for input or execution errors and 0 for a completed classification. Check the result's `status` even on exit 0 because stale evidence can also return gray.
+The investigation CLI exits with 2 for incomplete retrieval, 1 for input or execution errors and 0 for a completed classification. Check the result's `status` even on exit 0 because stale evidence can also return gray. With `--json`, stdout contains the classification and stderr carries retrieval diagnostics.
 
 ```python
 from backend.retriever import retrieve_evidence
@@ -73,6 +89,7 @@ If the issue cannot be retrieved, the retriever returns `failed` with a null iss
 
 - [GitHub REST search](https://docs.github.com/en/rest/search/search) excludes PRs from issue results. Repository visibility is checked before issue or PR retrieval and cached for the client lifetime. Use a fresh client per investigation. Redirects are rejected. Use the canonical repository name.
 - [Issue links](https://docs.github.com/en/graphql/reference/issues#issue), [timeline cross-references](https://docs.github.com/en/rest/issues/timeline), body and [comment](https://docs.github.com/en/rest/issues/comments) mentions are checked in that order. Explicit GitHub PR URLs, `#123` and `owner/repo#123` are supported. Shorthand may refer to an ordinary issue. References can be incidental or absent. No repository-wide PR scan runs.
+- Public timeline requests omit credentials because token permissions can change which cross-references are visible. They share the anonymous REST quota for the originating IP. If that quota is exhausted, retry after reset. GraphQL still requires authentication. A complete result covers the checked sources only.
 - Up to 20 distinct candidates are inspected, with [submitted reviews](https://docs.github.com/en/rest/pulls/reviews) for each retrieved PR. Raw timeline events omit nested source payloads to avoid exposing private references. The default is 10 pages per collection at 100 records per page. Configure `GitHubClient(max_pages=...)` from 1 to 100. Truncation marks evidence partial. Earlier pages survive a later request failure.
 - Requests have a 15-second HTTPX timeout and at most three attempts for transient failures. Long [rate-limit waits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) stop further requests on the client until cooldown expires. Retry the investigation after reset.
 

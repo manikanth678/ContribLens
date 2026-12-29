@@ -23,7 +23,7 @@ class PublicRepositoryError(ValueError):
 
 def fetch_error(source, error):
     detail = {"source": source, "error": type(error).__name__}
-    if isinstance(error, httpx.HTTPStatusError):
+    if isinstance(error, httpx.HTTPStatusError) and not error.response.is_success:
         detail["status"] = error.response.status_code
     return detail
 
@@ -46,6 +46,22 @@ def collect_pages(client, endpoint, source, errors):
         return error.items
 
 
+def collect_records(rows, source, errors, parse):
+    """Isolate malformed siblings without losing valid records on any page."""
+    records = []
+    for index, row in enumerate(rows):
+        try:
+            item = parse(row)
+        except (KeyError, ValueError, TypeError, AttributeError) as error:
+            if errors is None:
+                raise
+            errors.append(fetch_error(f"{source}[{index}]", error))
+            continue
+        if item is not None:
+            records.append(item)
+    return records
+
+
 def _validate_url(endpoint):
     if not isinstance(endpoint, str) or "\\" in endpoint or any(c.isspace() for c in endpoint):
         raise ValueError("Invalid GitHub endpoint")
@@ -66,11 +82,18 @@ def _retry_delay(response):
         if retry is not None:
             delays.append(int(retry) if retry.isdecimal()
                           else parsedate_to_datetime(retry).timestamp() - time.time())
+    except (ValueError, OverflowError, TypeError, OSError):
+        delays.append(60)
+    try:
         if headers.get("x-ratelimit-remaining") == "0" and "x-ratelimit-reset" in headers:
             delays.append(int(headers["x-ratelimit-reset"]) - time.time())
-    except (ValueError, OverflowError, TypeError, OSError):
-        return 60
-    return max(0, *delays) if delays else None
+    except (ValueError, OverflowError):
+        delays.append(60)
+    if not delays:
+        return None
+    # A far-future header must not overflow the monotonic clock.
+    wait = max(0, *delays)
+    return wait if wait < 10**12 else float("inf")
 
 
 class GitHubClient:
@@ -95,7 +118,7 @@ class GitHubClient:
         self._blocked_until = 0
 
     def _request(self, endpoint, params=None, *, payload=None):
-        _validate_url(endpoint)
+        path = _validate_url(endpoint).path
         for attempt in range(3):
             if time.monotonic() < self._blocked_until:
                 raise GitHubRateLimitError(
@@ -104,7 +127,12 @@ class GitHubClient:
                 )
             try:
                 if payload is None:
-                    response = self.client.get(endpoint, params=params)
+                    request = self.client.build_request("GET", endpoint, params=params)
+                    # A token-scoped timeline can omit public cross-references
+                    # or include non-public events. Request the public view.
+                    if path.endswith("/timeline"):
+                        request.headers.pop("authorization", None)
+                    response = self.client.send(request)
                 else:
                     response = self.client.post(endpoint, json=payload)
             except httpx.TransportError:
@@ -125,7 +153,7 @@ class GitHubClient:
                 if (limited or status >= 500) and attempt < 2 and wait <= 2:
                     time.sleep(max(0.25, wait))
                     continue
-                self._blocked_until = time.monotonic() + wait
+                self._blocked_until = time.monotonic() + max(wait, 1)
                 self._limited = response
                 if limited:
                     raise GitHubRateLimitError(
@@ -136,6 +164,9 @@ class GitHubClient:
                 time.sleep(0.25 * 2**attempt)
                 continue
             response.raise_for_status()
+            if status != 200:
+                raise httpx.HTTPStatusError("Unexpected GitHub response",
+                                            request=response.request, response=response)
             return response
 
     def require_public(self, owner, repo):
@@ -171,17 +202,34 @@ class GitHubClient:
     def _pages(self, endpoint, params):
         self._check_resource(endpoint)
         query = {"per_page": 100, **(params or {})}
+        path = urlsplit(endpoint).path
+        allowed = {path.lower()}
+        parts = path.split("/", 4)
+        if len(parts) == 5 and parts[1] == "repos":
+            repo_id = self.require_public(parts[2], parts[3]).get("id")
+            if type(repo_id) is int:
+                allowed.add(f"/repositories/{repo_id}/{parts[4]}".lower())
         for _ in range(self.max_pages):
             response = self._request(endpoint, query)
             yield response.json()
-            link = response.links.get("next")
+            links = response.links
+            if "link" in response.headers and (not links or links.keys() - {"first", "last", "prev", "next"}):
+                raise ValueError("Invalid pagination relations")
+            link = links.get("next")
             if link is None:
+                if "last" in links:
+                    last = httpx.URL(links["last"]["url"]).params.get("page", "0")
+                    if int(last) != int(query.get("page", 1)):
+                        raise ValueError("Missing next page")
                 return
             # Reuse the original endpoint and filters, even for numeric repository links.
             url = link.get("url")
-            _validate_url(url)
-            page = int(httpx.URL(url).params.get("page", "0"))
-            if page != int(query.get("page", 1)) + 1:
+            parsed = _validate_url(url)
+            pagination = httpx.URL(url).params
+            page = int(query.get("page", 1)) + 1
+            if (not parsed.netloc or parsed.path.lower() not in allowed
+                    or pagination.get_list("page") != [str(page)]
+                    or pagination.get_list("per_page") not in ([], [str(query["per_page"])])):
                 raise ValueError("Unexpected GitHub page")
             query["page"] = page
         raise PaginationLimitError("GitHub page limit exceeded")
@@ -207,14 +255,18 @@ class GitHubClient:
             for page in self._pages(endpoint, {"q": query, "per_page": min(limit, 100)}):
                 if (not isinstance(page, dict) or not isinstance(page.get("items"), list)
                         or type(page.get("incomplete_results")) is not bool
-                        or type(page.get("total_count")) is not int):
+                        or type(page.get("total_count")) is not int or page["total_count"] < 0):
                     raise ValueError("Malformed GitHub search results")
                 result["total_count"] = page["total_count"]
                 result["incomplete_results"] |= page["incomplete_results"]
                 result["items"].extend(page["items"][:limit - len(result["items"])])
                 if len(result["items"]) == limit:
                     break
-        except PaginationLimitError:
+        except (ValueError, httpx.HTTPError, httpx.InvalidURL):
+            if not result["items"]:
+                raise
+            result["incomplete_results"] = True
+        if len(result["items"]) < min(limit, result["total_count"]):
             result["incomplete_results"] = True
         return result
 
