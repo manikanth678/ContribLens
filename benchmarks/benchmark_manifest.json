@@ -1,0 +1,48 @@
+{
+  "version": "2026-12-29-v1",
+  "as_of": "2026-12-29",
+  "primary_cases": 100,
+  "real_existing_issues": 99,
+  "missing_issue_control": 1,
+  "counts": {
+    "green": 25,
+    "yellow": 25,
+    "red": 25,
+    "gray": 25
+  },
+  "distinct_repositories": 40,
+  "additional_controlled_failure_scenarios": 24,
+  "split_counts": {
+    "development": {
+      "green": 19,
+      "yellow": 18,
+      "red": 19,
+      "gray": 19
+    },
+    "holdout": {
+      "green": 6,
+      "yellow": 7,
+      "red": 6,
+      "gray": 6
+    }
+  },
+  "holdout_repositories": [
+    "OWASP/Nest",
+    "Ray-lea/Argus",
+    "google/adk-python",
+    "matplotlib/matplotlib",
+    "microsoft/TypeScript",
+    "prometheus/prometheus",
+    "psf/black",
+    "ray-project/ray",
+    "webforj/webforj"
+  ],
+  "labeling": "AI-assisted manual evidence review; human/complete-authenticated revalidation required; no predictions used",
+  "frozen_evidence_snapshots_included": false,
+  "evaluation_results_included": false,
+  "limitations": [
+    "Labels are time-sensitive; absence of visible PR is not exhaustive.",
+    "No full authenticated collector run on all cases; Green and stale labels are provisional.",
+    "The controlled cases are specifications for deterministic mocks, not executed fixtures."
+  ]
+}

@@ -97,7 +97,7 @@ def test_fail_closed_on_partial_or_malformed_data(raw, changes):
     with pytest.raises(contract.IncompleteEvidenceError):
         contract.classify_if_complete({**complete, **changes}, classifier)
     data = contract.to_classifier_evidence({**raw, **changes})
-    assert data["retrieval_status"] == "partial"
+    assert data["retrieval_status"] == ("failed" if "issue" in changes else "partial")
     assert data["errors"]
     with pytest.raises(contract.IncompleteEvidenceError):
         contract.classify_if_complete(data, classifier)
@@ -136,6 +136,6 @@ def test_legacy_cli_overwrites_stale_complete_results(raw, tmp_path, monkeypatch
     assert contract.main(args) == 1
     saved = json.loads(output.read_text(encoding="utf-8"))
     assert saved["issue"] is None
-    assert saved["retrieval_status"] == "partial"
+    assert saved["retrieval_status"] == "failed"
     assert saved["errors"] == raw["errors"]
     assert client.close.call_count == 2

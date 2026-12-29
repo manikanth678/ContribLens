@@ -22,8 +22,8 @@ def parse_issue_url(url: str) -> tuple[str, int]:
     """Adapter around backend.inputs.parse_issue returning (owner/repo, number)."""
     try:
         owner, repo, number = parse_issue(url)
-    except Exception as exc:
-        raise ValueError(f"invalid GitHub issue URL: {url}") from exc
+    except ValueError:
+        raise ValueError("invalid GitHub issue URL") from None
     return f"{owner}/{repo}", int(number)
 
 
@@ -45,7 +45,8 @@ def _format_human(result: dict) -> str:
             lines.append(f"  - {u}")
     lines.append("")
     lines.append(f"Next action: {result.get('next_action', '')}")
-    return "\n".join(lines)
+    # Public comments must not inject new log lines or terminal controls.
+    return "\n".join("".join(c if c.isprintable() else " " for c in line) for line in lines)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -78,14 +79,21 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         evidence = retrieve_evidence(slug, number)
-    except Exception as exc:
-        print(f"error: retrieval failed: {exc}", file=sys.stderr)
+    except Exception:
+        print("error: unexpected retrieval failure", file=sys.stderr)
         return 1
 
     result = classify_if_complete(evidence)
+    if evidence["retrieval_status"] != "complete":
+        for error in evidence["errors"]:
+            if isinstance(error, dict):
+                status = f" HTTP {error['status']}" if "status" in error else ""
+                print(f"Retrieval error ({error['source']}) {error['error']}{status}", file=sys.stderr)
     if args.json:
-        print(json.dumps(result, indent=2, ensure_ascii=False))
+        print(json.dumps(result, indent=2))
     else:
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(encoding="utf-8")
         print(_format_human(result))
 
     if result["status"] == "gray" and evidence.get("retrieval_status") != "complete":

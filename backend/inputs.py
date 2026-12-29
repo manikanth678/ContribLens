@@ -4,14 +4,15 @@ import re
 
 
 _SLUG = r"([A-Za-z0-9](?:[A-Za-z0-9_-]{0,37}[A-Za-z0-9])?)/([A-Za-z0-9_.-]{1,100})"
-_GITHUB = r"(?i:https://github\.com)/"
-_SUFFIX = r"/?(?:[?#]\S*)?"
+_GITHUB = r"(?ai:https://github\.com)/"
+_SUFFIX = r"/?(?:\?[^#\s\\]*)?(?:#[^#\s\\]*)?"
 _REPOSITORY = re.compile(_GITHUB + _SLUG + _SUFFIX)
 _ISSUE = re.compile(_GITHUB + _SLUG + r"/issues/([1-9][0-9]{0,18})" + _SUFFIX)
 
 
 def _clean(value: str) -> str:
-    if not isinstance(value, str) or not value.isprintable():
+    if (not isinstance(value, str) or not value.isprintable()
+            or re.search(r"%(?![A-Fa-f0-9]{2})", value)):
         raise ValueError("Expected a GitHub reference")
     return value.strip()
 
@@ -40,3 +41,10 @@ def parse_issue(value: str, number: int | str | None = None) -> tuple[str, str, 
     if not isinstance(number, (int, str)) or not re.fullmatch(r"[1-9][0-9]{0,18}", str(number)):
         raise ValueError("Expected a positive issue number or GitHub issue URL")
     return owner, repo, int(number)
+
+
+def verify_source_url(value, expected):
+    """Only accept the canonical API-supplied web link for this record."""
+    if not isinstance(value, str) or value.lower() != expected.lower():
+        raise ValueError("Unexpected GitHub source URL")
+    return value

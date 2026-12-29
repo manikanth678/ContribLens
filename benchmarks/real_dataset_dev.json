@@ -1,0 +1,452 @@
+[
+  {
+    "url": "https://github.com/nodejs/node/issues/68640",
+    "expected_status": "green",
+    "scenario": "green_related_reference_not_competing_pr",
+    "notes": "Open, unassigned, no visible active competing PR. Worker allocation error; related historical #62870, no comments or active competing PR. Requires complete authenticated evidence and independent recheck before scoring."
+  },
+  {
+    "url": "https://github.com/nodejs/node/issues/68610",
+    "expected_status": "green",
+    "scenario": "green_clean_open_unassigned",
+    "notes": "Open, unassigned, no visible active competing PR. TLS-PSK client connection; no comments, claims or PR badges. Requires complete authenticated evidence and independent recheck before scoring."
+  },
+  {
+    "url": "https://github.com/nodejs/node/issues/68606",
+    "expected_status": "green",
+    "scenario": "green_related_reference_not_competing_pr",
+    "notes": "Open, unassigned, no visible active competing PR. Module syntax detection; Jest background issue #16776, no competing Node PR/claim. Requires complete authenticated evidence and independent recheck before scoring."
+  },
+  {
+    "url": "https://github.com/nodejs/node/issues/68575",
+    "expected_status": "green",
+    "scenario": "green_clean_open_unassigned",
+    "notes": "Open, unassigned, no visible active competing PR. Loop runtime regression; no comments, claims or PR badges. Requires complete authenticated evidence and independent recheck before scoring."
+  },
+  {
+    "url": "https://github.com/rust-lang/rust/issues/168316",
+    "expected_status": "green",
+    "scenario": "green_clean_open_unassigned",
+    "notes": "Open, unassigned, no visible active competing PR. Derived Clone optimization; no comments, claims or PR badge. Requires complete authenticated evidence and independent recheck before scoring."
+  },
+  {
+    "url": "https://github.com/rust-lang/rust/issues/168306",
+    "expected_status": "green",
+    "scenario": "green_related_reference_not_competing_pr",
+    "notes": "Open, unassigned, no visible active competing PR. Linker warnings; historical tracking issue #136113 referenced, no current claim or PR. Requires complete authenticated evidence and independent recheck before scoring."
+  },
+  {
+    "url": "https://github.com/rust-lang/rust/issues/168289",
+    "expected_status": "green",
+    "scenario": "green_related_reference_not_competing_pr",
+    "notes": "Open, unassigned, no visible active competing PR. SIMD performance; historical stdarch #1584 discussed, no active competing PR or claim. Requires complete authenticated evidence and independent recheck before scoring."
+  },
+  {
+    "url": "https://github.com/rust-lang/rust/issues/168318",
+    "expected_status": "green",
+    "scenario": "green_benign_comments",
+    "notes": "Open, unassigned, no visible active competing PR. Benign reproduction exchange; no explicit claim; related to #168316; keep same split. Requires complete authenticated evidence and independent recheck before scoring."
+  },
+  {
+    "url": "https://github.com/pydantic/pydantic/issues/14700",
+    "expected_status": "green",
+    "scenario": "green_related_reference_not_competing_pr",
+    "notes": "Open, unassigned, no visible active competing PR. Validation overrides; contextual #6802/#13592, no current claim or PR. Requires complete authenticated evidence and independent recheck before scoring."
+  },
+  {
+    "url": "https://github.com/home-assistant/core/issues/200279",
+    "expected_status": "green",
+    "scenario": "green_related_reference_not_competing_pr",
+    "notes": "Open, unassigned, no visible active competing PR. ZHA initialization; related zigpy/bellows #724; no comments or claim. Requires complete authenticated evidence and independent recheck before scoring."
+  },
+  {
+    "url": "https://github.com/home-assistant/core/issues/200236",
+    "expected_status": "green",
+    "scenario": "green_benign_comments",
+    "notes": "Open, unassigned, no visible active competing PR. Two standard bot comments, no human claim or assigned code owner. Requires complete authenticated evidence and independent recheck before scoring."
+  },
+  {
+    "url": "https://github.com/pandas-dev/pandas/issues/73366",
+    "expected_status": "green",
+    "scenario": "green_related_reference_not_competing_pr",
+    "notes": "Open, unassigned, no visible active competing PR. Reporter requests fix but no implementation claim; historical related issues; Needs Triage label must be considered under current policy. Requires complete authenticated evidence and independent recheck before scoring."
+  },
+  {
+    "url": "https://github.com/denoland/deno/issues/37425",
+    "expected_status": "green",
+    "scenario": "green_clean_open_unassigned",
+    "notes": "Open, unassigned, no visible active competing PR. Semver parsing panic; no comments, claims or PR badge. Requires complete authenticated evidence and independent recheck before scoring."
+  },
+  {
+    "url": "https://github.com/denoland/deno/issues/37421",
+    "expected_status": "green",
+    "scenario": "green_related_reference_not_competing_pr",
+    "notes": "Open, unassigned, no visible active competing PR. macOS window behavior; older related #35635, no current claim or PR. Requires complete authenticated evidence and independent recheck before scoring."
+  },
+  {
+    "url": "https://github.com/neovim/neovim/issues/43518",
+    "expected_status": "green",
+    "scenario": "green_related_reference_not_competing_pr",
+    "notes": "Open, unassigned, no visible active competing PR. Extmark ID reuse, related #43502, no claim or PR observed. Requires complete authenticated evidence and independent recheck before scoring."
+  },
+  {
+    "url": "https://github.com/neovim/neovim/issues/43508",
+    "expected_status": "green",
+    "scenario": "green_clean_open_unassigned",
+    "notes": "Open, unassigned, no visible active competing PR. Multicursor mapping; no comments, claims or PR badges. Requires complete authenticated evidence and independent recheck before scoring."
+  },
+  {
+    "url": "https://github.com/neovim/neovim/issues/43452",
+    "expected_status": "green",
+    "scenario": "green_benign_comments",
+    "notes": "Open, unassigned, no visible active competing PR. Benign technical comment on options and test considerations, no ownership claim observed. Requires complete authenticated evidence and independent recheck before scoring."
+  },
+  {
+    "url": "https://github.com/astral-sh/ruff/issues/32351",
+    "expected_status": "green",
+    "scenario": "green_related_reference_not_competing_pr",
+    "notes": "Open, unassigned, no visible active competing PR. Formatter/linter compatibility; earlier discussions about related config, no current claim or PR. Requires complete authenticated evidence and independent recheck before scoring."
+  },
+  {
+    "url": "https://github.com/astral-sh/uv/issues/24235",
+    "expected_status": "green",
+    "scenario": "green_related_reference_not_competing_pr",
+    "notes": "Open, unassigned, no visible active competing PR. Numba resolution; contextual #11981/#12060, no current claim or PR. Requires complete authenticated evidence and independent recheck before scoring."
+  },
+  {
+    "url": "https://github.com/Project-MONAI/MONAI/issues/9422",
+    "expected_status": "yellow",
+    "scenario": "competing_contributor_intent",
+    "notes": "Dec 28 reporter intended to make AttentionUnet PR after design guidance; another volunteer deferred Dec 29. No higher-priority blocker visible in public pages; recheck authenticated complete evidence."
+  },
+  {
+    "url": "https://github.com/react/react-native/issues/60653",
+    "expected_status": "yellow",
+    "scenario": "claim_coordination",
+    "notes": "Dec 9 claim, Dec 28 follow-up asks earlier claimant before submitting. No higher-priority blocker visible in public pages; recheck authenticated complete evidence."
+  },
+  {
+    "url": "https://github.com/JabRef/jabref/issues/18107",
+    "expected_status": "yellow",
+    "scenario": "maintainer_design_clarification",
+    "notes": "Member requested UI design Dec 14; assignment request declined by triage bot Dec 15. No higher-priority blocker visible in public pages; recheck authenticated complete evidence."
+  },
+  {
+    "url": "https://github.com/ML4SCI/DeepLense-AI-Scientist/issues/953",
+    "expected_status": "yellow",
+    "scenario": "maintainer_hold_and_ordered_claim",
+    "notes": "Collaborator explicitly deferred action until SR review; first claimant queued. No higher-priority blocker visible in public pages; recheck authenticated complete evidence."
+  },
+  {
+    "url": "https://github.com/ML4SCI/DeepLense-AI-Scientist/issues/952",
+    "expected_status": "yellow",
+    "scenario": "maintainer_hold_multiple_claims",
+    "notes": "Collaborator deferred until SR review and ordered two claimants. No higher-priority blocker visible in public pages; recheck authenticated complete evidence."
+  },
+  {
+    "url": "https://github.com/mikomiel/vikunja-agent-mcp/issues/86",
+    "expected_status": "yellow",
+    "scenario": "contributor_intent",
+    "notes": "Dec 26 contributor expressed intent to implement focused test. No higher-priority blocker visible in public pages; recheck authenticated complete evidence."
+  },
+  {
+    "url": "https://github.com/immich-app/immich/issues/34425",
+    "expected_status": "yellow",
+    "scenario": "contributor_intent",
+    "notes": "Dec 26 contributor offered mobile filenames work. No higher-priority blocker visible in public pages; recheck authenticated complete evidence."
+  },
+  {
+    "url": "https://github.com/langchain-ai/langchain/issues/42458",
+    "expected_status": "yellow",
+    "scenario": "multiple_claims_local_fix",
+    "notes": "Reporter intent Dec 13; another contributor reported local fix and asked for assignment Dec 17. No higher-priority blocker visible in public pages; recheck authenticated complete evidence."
+  },
+  {
+    "url": "https://github.com/pytest-dev/pytest/issues/15687",
+    "expected_status": "yellow",
+    "scenario": "maintainer_clarification",
+    "notes": "Member asks for use-case detail; needs-information label remains. No higher-priority blocker visible in public pages; recheck authenticated complete evidence."
+  },
+  {
+    "url": "https://github.com/pytest-dev/pytest/issues/15833",
+    "expected_status": "yellow",
+    "scenario": "issue_body_intent_no_comment",
+    "notes": "Reporter explicitly offers fix in issue body; no comments. No higher-priority blocker visible in public pages; recheck authenticated complete evidence."
+  },
+  {
+    "url": "https://github.com/google/langextract/issues/732",
+    "expected_status": "yellow",
+    "scenario": "issue_body_fix_ready_no_comment",
+    "notes": "Reporter has symlink change ready and asks whether PR welcome in body. No higher-priority blocker visible in public pages; recheck authenticated complete evidence."
+  },
+  {
+    "url": "https://github.com/sphinx-doc/sphinx/issues/11694",
+    "expected_status": "yellow",
+    "scenario": "old_maintainer_design_clarification",
+    "notes": "Member asks about syntax and preferred design; old evidence; check priority versus stale. No higher-priority blocker visible in public pages; recheck authenticated complete evidence."
+  },
+  {
+    "url": "https://github.com/fossasia/eventyay/issues/8494",
+    "expected_status": "yellow",
+    "scenario": "multiple_claims_verification_required",
+    "notes": "Reporter and contributor wish to work after confirmation; not-verified label. No higher-priority blocker visible in public pages; recheck authenticated complete evidence."
+  },
+  {
+    "url": "https://github.com/json-schema-org/website/issues/1725",
+    "expected_status": "yellow",
+    "scenario": "conflicting_labels_maintainer_clarification",
+    "notes": "Accepted/good-first/needs-info labels conflict; member asks for clarification; volunteer awaiting info. No higher-priority blocker visible in public pages; recheck authenticated complete evidence."
+  },
+  {
+    "url": "https://github.com/chunxiaoxx/nautilus-compass/issues/72",
+    "expected_status": "yellow",
+    "scenario": "contributor_claim_and_maintainer_scope_approval",
+    "notes": "Chinese README contribution requires scope approval; another contributor expressed intent to work and open a PR Dec 27. Unassigned, no visible linked PR; recheck complete evidence."
+  },
+  {
+    "url": "https://github.com/expressjs/expressjs.com/issues/2636",
+    "expected_status": "yellow",
+    "scenario": "issue_body_conditional_intent",
+    "notes": "Dec 16 author offers additional E2E tests conditional on approval in body. No higher-priority blocker visible in public pages; recheck authenticated complete evidence."
+  },
+  {
+    "url": "https://github.com/canonical/charmlint/issues/295",
+    "expected_status": "yellow",
+    "scenario": "closed_unmerged_pr",
+    "notes": "Proposed status rule restoration; PR #98 closed unmerged, no visible replacement. No higher-priority blocker visible in public pages; recheck authenticated complete evidence."
+  },
+  {
+    "url": "https://github.com/desktop/desktop/issues/19828",
+    "expected_status": "yellow",
+    "scenario": "closed_unmerged_pr",
+    "notes": "Open request; corresponding PR #22788 closed unmerged; confirm no active replacement. No higher-priority blocker visible in public pages; recheck authenticated complete evidence."
+  },
+  {
+    "url": "https://github.com/google/langextract/issues/709",
+    "expected_status": "red",
+    "scenario": "unassigned_open_linked_pr",
+    "notes": "Issue open and unassigned, PR #710 open explicitly fixes issue."
+  },
+  {
+    "url": "https://github.com/sphinx-doc/sphinx/issues/12323",
+    "expected_status": "red",
+    "scenario": "good_first_issue_competing_pr",
+    "notes": "Unassigned but PR #14828 open explicitly addresses issue; older alternatives closed."
+  },
+  {
+    "url": "https://github.com/sphinx-doc/sphinx/issues/9093",
+    "expected_status": "red",
+    "scenario": "open_replacement_pr_after_closed_pr",
+    "notes": "Help-wanted and good-first-issue labels; replacement PR #14635 open, #14634 closed."
+  },
+  {
+    "url": "https://github.com/microsoft/vscode/issues/354929",
+    "expected_status": "red",
+    "scenario": "closed_resolved_merged_pr",
+    "notes": "Closed as completed Dec 27 via merged PR #354930."
+  },
+  {
+    "url": "https://github.com/microsoft/vscode/issues/355083",
+    "expected_status": "red",
+    "scenario": "assigned_open_issue",
+    "notes": "GitHub Actions assigned issue Dec 29; Todo. Assignment is sufficient."
+  },
+  {
+    "url": "https://github.com/httpie/cli/issues/1177",
+    "expected_status": "red",
+    "scenario": "closed_issue",
+    "notes": "Closed completed Jan 14, 2022."
+  },
+  {
+    "url": "https://github.com/pytest-dev/pytest/issues/15818",
+    "expected_status": "red",
+    "scenario": "open_linked_pr",
+    "notes": "Unassigned; open PR #15819 explicitly closes issue."
+  },
+  {
+    "url": "https://github.com/google/langextract/issues/742",
+    "expected_status": "red",
+    "scenario": "open_linked_pr",
+    "notes": "Unassigned; PR #743 open explicitly fixes issue."
+  },
+  {
+    "url": "https://github.com/pytest-dev/pytest/issues/15823",
+    "expected_status": "red",
+    "scenario": "open_linked_pr",
+    "notes": "Filed Dec 29; PR #15826 open with explicit closing reference."
+  },
+  {
+    "url": "https://github.com/pytest-dev/pytest/issues/15763",
+    "expected_status": "red",
+    "scenario": "multiple_competing_open_prs",
+    "notes": "Unassigned, two open PRs explicitly reference same issue."
+  },
+  {
+    "url": "https://github.com/pytest-dev/pytest/issues/15767",
+    "expected_status": "red",
+    "scenario": "open_linked_pr",
+    "notes": "PR #15769 open explicitly closes issue."
+  },
+  {
+    "url": "https://github.com/google/langextract/issues/733",
+    "expected_status": "red",
+    "scenario": "changed_claim_to_open_pr",
+    "notes": "Earlier Yellow observation superseded: PR #746 now open; verified issue and PR."
+  },
+  {
+    "url": "https://github.com/pytest-dev/pytest/issues/15815",
+    "expected_status": "red",
+    "scenario": "changed_claim_to_open_pr",
+    "notes": "Earlier Yellow observation superseded: PR #15824 now open and matching."
+  },
+  {
+    "url": "https://github.com/pypa/packaging/issues/1467",
+    "expected_status": "red",
+    "scenario": "open_linked_pr",
+    "notes": "In review, unassigned; PR #1470 open explicitly fixes issue."
+  },
+  {
+    "url": "https://github.com/kestra-io/kestra/issues/20243",
+    "expected_status": "red",
+    "scenario": "closed_not_planned_beats_claims",
+    "notes": "Closed as not planned despite claims; member says maintenance only core team."
+  },
+  {
+    "url": "https://github.com/neovim/neovim/issues/43320",
+    "expected_status": "red",
+    "scenario": "closed_not_planned_redirect",
+    "notes": "Member closed original issue Dec 21 and moved actionable timeout scope to #43391."
+  },
+  {
+    "url": "https://github.com/Wynntils/Wynntils/issues/3854",
+    "expected_status": "red",
+    "scenario": "closed_help_wanted_and_member_work",
+    "notes": "Closed despite help-wanted label; member reported work and author confirmed done."
+  },
+  {
+    "url": "https://github.com/microsoft/vscode/issues/355084",
+    "expected_status": "red",
+    "scenario": "assigned_open_issue",
+    "notes": "GitHub Actions assigned Dec 29; Todo."
+  },
+  {
+    "url": "https://github.com/meshery/meshery/issues/25591",
+    "expected_status": "red",
+    "scenario": "assigned_beats_help_wanted_maintainer_hold",
+    "notes": "Assigned; member reiterated assignment, told others hold off; active work confirmed despite labels."
+  },
+  {
+    "url": "https://github.com/sphinx-doc/sphinx/issues/2829",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2022-05-23T03:58:10Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring."
+  },
+  {
+    "url": "https://github.com/sphinx-doc/sphinx/issues/3333",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2022-09-29T14:57:41Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring."
+  },
+  {
+    "url": "https://github.com/sphinx-doc/sphinx/issues/1645",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2022-09-29T15:49:19Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring."
+  },
+  {
+    "url": "https://github.com/sphinx-doc/sphinx/issues/10825",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2022-09-29T15:49:57Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring."
+  },
+  {
+    "url": "https://github.com/sphinx-doc/sphinx/issues/10778",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2022-09-29T15:50:15Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring."
+  },
+  {
+    "url": "https://github.com/sphinx-doc/sphinx/issues/10694",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2022-09-29T15:50:46Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring."
+  },
+  {
+    "url": "https://github.com/sphinx-doc/sphinx/issues/10711",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2022-09-29T15:50:47Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring."
+  },
+  {
+    "url": "https://github.com/sphinx-doc/sphinx/issues/10499",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2022-09-29T15:52:22Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring."
+  },
+  {
+    "url": "https://github.com/sphinx-doc/sphinx/issues/10380",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2022-09-29T15:52:37Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring."
+  },
+  {
+    "url": "https://github.com/pytest-dev/pytest/issues/6674",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2020-02-04T21:04:12Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring."
+  },
+  {
+    "url": "https://github.com/pytest-dev/pytest/issues/8773",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2021-07-04T09:50:12Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring."
+  },
+  {
+    "url": "https://github.com/pytest-dev/pytest/issues/9215",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2021-10-23T07:39:45Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring."
+  },
+  {
+    "url": "https://github.com/pytest-dev/pytest/issues/10266",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2022-09-15T08:39:19Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring. Historical PR #10248 explicitly concerns #10247, not this issue."
+  },
+  {
+    "url": "https://github.com/pytest-dev/pytest/issues/10521",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2022-11-22T07:34:35Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring."
+  },
+  {
+    "url": "https://github.com/pytest-dev/pytest/issues/10561",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2022-12-23T00:09:33Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring."
+  },
+  {
+    "url": "https://github.com/pytest-dev/pytest/issues/11121",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2023-06-20T03:04:18Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring."
+  },
+  {
+    "url": "https://github.com/pypa/packaging/issues/314",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2021-03-24T20:27:58Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring. pip #8419 is related issue context, not direct competing PR."
+  },
+  {
+    "url": "https://github.com/pypa/packaging/issues/654",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2023-01-25T23:32:30Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring."
+  },
+  {
+    "url": "https://github.com/httpie/cli/issues/999999",
+    "expected_status": "gray",
+    "scenario": "nonexistent_issue_404",
+    "notes": "Prior live report observed HTTP 404. Recheck before scoring; expected failed envelope."
+  }
+]

@@ -145,7 +145,14 @@ def _references_issue(text: str, repo_slug: str, issue_number: int) -> bool:
 def _pr_is_linked(pr: dict, issue_number: int, repo_slug: str) -> bool:
     if pr.get("linked_issue") == issue_number:
         return True
+    # Only a verified link can support an "already fixed" recommendation.
+    if pr.get("merged"):
+        return False
     text = f"{pr.get('title', '')}\n{pr.get('body', '')}"
+    pr_slug = pr.get("repository") or _repo_slug_from_url(pr.get("html_url", ""))
+    if pr_slug and repo_slug and pr_slug.lower() != repo_slug.lower():
+        # A bare #N belongs to the PR's repository.
+        return bool(re.search(rf"(?<![\w./-]){re.escape(repo_slug)}#{issue_number}\b", text, re.I))
     return _references_issue(text, repo_slug, issue_number)
 
 

@@ -2,12 +2,12 @@
 
 Version: 0.1 (Phase 3 contract with Person A / retriever)
 
-Every payload passed to `engine.classify_issue(evidence)` MUST be a JSON object
+Every payload passed to `engine.classifier.classify_if_complete(evidence)` MUST be a JSON object
 with these **top-level keys**:
 
 | Key | Type | Required | Notes |
 |---|---|---|---|
-| `issue` | object | yes | The issue being classified |
+| `issue` | object or null | yes | Null on failed lookup. Only the guard accepts this failure envelope. |
 | `comments` | array | yes | May be empty |
 | `pull_requests` | array | yes | May be empty |
 | `retrieval_status` | string | yes | `"complete"`, `"partial"`, or `"failed"` |
@@ -54,11 +54,12 @@ with these **top-level keys**:
 
 ## `retrieval_status`
 
-- `"complete"` – all data fetched, classification is authoritative.
-- `"partial"` – some data missing; classifier returns `gray` if no strong signal.
-- `"failed"` – retrieval failed; classifier returns `gray` immediately.
+- `"complete"` covers the issue, comments, public timeline, verified link query, discovered PR details and submitted reviews. Discovery is bounded to references and verified links.
+- `"partial"` preserves usable evidence when any required source fails, returns malformed data or reaches a limit. The guard returns `gray` even when a strong signal survives.
+- `"failed"` means the root issue was unavailable or unusable. Pass the envelope to the guard, which returns `gray` without requiring a fabricated issue.
+
+The live retriever adds `pr_discovery_scope` for successfully checked sources, plus repository, review, timestamp and PR provenance fields. The eight-key file export retains its existing layout. Match reviews by repository and PR number together. Only verified links populate `linked_issue`. A bare number in another repository belongs to that repository. A merged PR needs an explicit link before it can support an already-fixed recommendation.
 
 ## `errors`
 
-Array of strings describing non-fatal retrieval problems (empty on success).
-E.g. `["HTTP 404 fetching comments for issue 101"]`.
+Retrieval errors carry a source, error class or code and optional HTTP status. For example, `[{"source":"comments","error":"HTTPStatusError","status":404}]`. Legacy string errors are accepted. Successful retrieval has an empty error array.
