@@ -1,16 +1,16 @@
 # PR #4: evaluation failure and classifier review
 
-**30 December 2026, UTC · Recommendation: hold the merge.** [PR #4](https://github.com/manikanth678/ContribLens/pull/4) is open and conflicts with `main`. The published head still has the collector defect. The local repairs passed 651 tests and all 13 controlled cases. Two offline replays agreed: 86/100 credited candidate matches, zero false Greens among 75 non-Green labels and one unresolved historical retrieval failure. The repaired workflow still needs a separately authorized hosted check.
+**30 December 2026, UTC · Recommendation: hold the merge.** The published [PR #4](https://github.com/manikanth678/ContribLens/pull/4) head `6788b91` conflicts with `main` and still has the collector defect. The local integration `14ef19a` passed 651 tests and all 13 controlled cases. Offline replay reproduced 86/100 credited candidate matches, zero false Greens among 75 non-Green labels and one unresolved historical retrieval failure. Hosted checks still need separate authorization.
 
 ## Repository and CI
 
-- After fetching `origin`, `HEAD` and `origin/feat/classifier-evaluation` both resolved to `6788b914aabbe7b70c6f80ebc152dab523313236`. `origin/main` resolved to `1e8ee8f6b7ea01544ccade6d98537bc1d740ed36`; the merge base was `d21b6a60170c6b08dc762b89fdfba2756a66991b`. The PR was 19 commits ahead and three behind. GitHub reported zero unresolved threads, one passing [pytest check](https://github.com/manikanth678/ContribLens/actions/runs/52712121890/job/163136718215) and no pending checks. That result covers the published head only.
+- At the start of the review, `HEAD` and the fetched `origin/feat/classifier-evaluation` both resolved to `6788b914aabbe7b70c6f80ebc152dab523313236`. `origin/main` resolved to `1e8ee8f6b7ea01544ccade6d98537bc1d740ed36`; the merge base was `d21b6a60170c6b08dc762b89fdfba2756a66991b`. The PR was 19 commits ahead and three behind. GitHub reported zero unresolved threads, one passing [pytest check](https://github.com/manikanth678/ContribLens/actions/runs/52712121890/job/163136718215) and no pending checks. That result covers the published head only.
 - The [latest manual evaluation](https://github.com/manikanth678/ContribLens/actions/runs/52712395925) ran on the same head with Python 3.12.16. Its regression step passed 378 tests. The separate evaluation step exited 1. Upload ran under `if: always()`, preserving the failed run for diagnosis.
-- The review covered 33 tracked modifications and five new files on `t3/classifier-evaluation-reliability-pr4`. The original `t3/classifier-evaluation-reliability` branch remains at `1e8ee8f`. All edits remain unstaged. This audit used saved data and synthetic tests only. No live evaluation, commit, push, merge or deployment was performed.
+- The pre-commit review covered 33 tracked modifications and five new files on `t3/classifier-evaluation-reliability-pr4`. The original `t3/classifier-evaluation-reliability` branch remains at `1e8ee8f`. Verification used saved data and synthetic tests only.
 
 ### Local workflow resolutions
 
-The only changes unique to `main` upgrade `actions/setup-python` from v5 to v6. `git merge-tree` identified one conflict in each workflow because the PR also changed adjacent checkout and setup lines. Isolated three-way comparisons and patch applications verified each resolution against both the published and locally reviewed versions. No branch or index was merged. The reviewed files include every change from `main` and preserve the PR's Python 3.12 setting, disabled checkout credential persistence and read-only access.
+The only changes unique to `main` upgrade `actions/setup-python` from v5 to v6. `git merge-tree` identified one conflict in each workflow because the PR also changed adjacent checkout and setup lines. Isolated three-way comparisons verified the resolutions before integration. The resolved files include every change from `main` and preserve the PR's Python 3.12 setting, disabled checkout credential persistence and read-only access.
 
 | Workflow | Main commit | Additional retained behavior | Resolved Git blob |
 |---|---|---|---|
@@ -18,7 +18,19 @@ The only changes unique to `main` upgrade `actions/setup-python` from v5 to v6. 
 | [tests.yml](../.github/workflows/tests.yml) | `3218523` | Push and PR checks, dependency and compilation checks, pytest and offline fixtures with no live token | `a710902f45e018a755cfab60f6406a51c438a8ee` |
 | [investigate.yml](../.github/workflows/investigate.yml) | `1e8ee8f` | Manual dispatch, quoted issue URL passed through the environment, read-only discussions and a ten-minute timeout | `4fc6e45ad3caf175e8d41cd3b7afeca033ed9e9b` |
 
-The ignored `pr4-workflow-resolution` directory under `evaluation-output` contains two alternatives for the exact tested conflict markers: `head-conflicts.patch` for the published head and `reviewed-conflicts.patch` after the proposed workflow edits. Use only the variant matching the integration order. If either tip or the conflict context changes, compare the three sides again. GitHub will continue to report conflicts until branch integration and publication.
+Local merge `14ef19a` joins `6eeb0d1` and `origin/main` at `1e8ee8f`. Applying the previously tested `reviewed-conflicts.patch` resolved all three conflicts to the blobs above. The merge tree matches the reviewed tree exactly. The subsequent smoke check extends only the manual investigation workflow. The hosted PR still requires publication and a fresh mergeability check.
+
+### Manual Neovim smoke check
+
+After publication and separate approval, dispatch the existing [investigation workflow](../.github/workflows/investigate.yml) on the reviewed PR branch:
+
+```powershell
+gh workflow run investigate.yml --repo manikanth678/ContribLens --ref feat/classifier-evaluation -f url=https://github.com/neovim/neovim/issues/43518 -f neovim_smoke=true
+```
+
+The optional input defaults to `false`, preserving ordinary investigations. In smoke mode, the [check](../scripts/smoke_neovim.py) accepts only the exact issue URL and uses the job's read-only `github.token`. First, an independent GraphQL query must confirm public `neovim/neovim` Discussion #43502 and its canonical URL. Then the production retriever must return valid, complete evidence for #43518, all four discovery sources, no errors and the same verified discussion. Public timeline requests remain anonymous. If the issue loses its reference, inspect the changed source before interpreting the failure.
+
+Success requires both checks regardless of current assignment, PR status or classification. This mode runs no benchmark, saves no snapshots and uploads no artifacts. Its logs omit response bodies and credentials. The [16 additional smoke tests](../tests/test_neovim_smoke.py) passed with network access blocked. Hosted access remains unverified until dispatch.
 
 ## Why the workflow failed
 
@@ -114,11 +126,11 @@ The audit compared the local code with the pinned PR, exercised the boundaries w
 - **Accounting:** A missing-issue control requires a consistent failed envelope, one root `issue / HTTPStatusError / 404`, no hidden records or discovery coverage, a valid capture clock and Gray. Classifier crashes stay in the eligible denominator when retrieval was valid. An independent count of 13,250 scheduled rows across 200 synthetic cohorts agreed on credits, denominators, class errors and Green metrics.
 - **Replay and privacy:** The two sections use one source report. Replay rejects substituted fixture contents and a truncated parent inventory. Existing reports, temporary Markdown and snapshots are protected from accidental overwrite. If redaction would turn a non-Green result into Green, the stored snapshot becomes partial and the guard abstains.
 
-### Proposed commits, in order
+### Reviewed commits, in order
 
-The five patches under the ignored `evaluation-output/pr4-audit-plan/` directory apply sequentially to the fetched PR head. A clean export reconstructed all 38 paths after Git line-ending normalization. Three test files span two commits, so the path counts overlap. These are review patches; no commits were created.
+The five patches under the ignored `evaluation-output/pr4-audit-plan/` directory were applied to the index in sequence on top of the fetched PR head. Every commit tree matched its verified clean export. The local commits are `589861e`, `df68fdc`, `a5aa983`, `389af02` and `6eeb0d1`. Three test files span two commits, so the path counts overlap.
 
-| Order and proposed subject | Exact scope | Verification on clean export |
+| Order and subject | Exact scope | Verification on clean export |
 |---|---|---|
 | 1. `fix(backend): verify public evidence and disambiguate discussion references` | Seven backend modules listed above. In `tests/`: `test_cli_reliability.py`, `test_contract.py`, `test_discovery.py`, `test_evidence.py`, `test_evidence_reliability.py`, `test_prs.py`, `test_reference_resolution.py`, `test_retriever.py`, `test_transport_reliability.py` and `test_workflow.py`. Defer the two engine-specific assertions described in step 2. | 17 paths; 450 passed |
 | 2. `fix(classifier): guard availability and prioritize active work` | All six `engine/` modules, `cli/{classify_file,investigate,output}.py`, `tests/test_availability_policy.py`, the legacy-export integration test in `test_evidence_reliability.py`, the discussion evidence URL assertion in `test_reference_resolution.py` and only the synthetic clock/metadata setup in `test_evaluation_reporting.py`. | 13 paths; 594 passed |
@@ -175,8 +187,8 @@ Report digests include execution times. Compare rows by `case_id`, the original 
 
 1. **Backend owner:** review discussion disambiguation, public visibility, cross-repository identity, pagination and quota handling. Verify that a known PR 404 and an unverified secondary 404 remain incomplete. Keep the live Neovim checks separate from replay.
 2. **Classifier/evaluation owner:** review the seven development changes and the remaining disagreements against the captured evidence. Inspect the redaction and control-accounting tests. Preserve v1; record proposed label changes separately with timestamp, evidence links, rationale and independent human review.
-3. **Integrator, after authorization:** recheck both tips, integrate `main` using the verified local resolutions, and publish the reviewed changes. Run the full suite, actionlint, the controlled job and saved replay on the integrated revision. Confirm a clean mergeability check and CI. The expected historical replay result remains exit 1 for GRN21 alone.
-4. **Only with separate authorization:** run one hosted evaluation using the intended Actions token. Check the actual discussion permission and anonymous timeline quota, all scheduled rows and the uploaded artifacts. Require successful controls, no unexplained incomplete cases and evidence review of any Green disagreements. An expected input label alone cannot justify a Green result.
+3. **Integrator, after authorization:** recheck both tips and publish the reviewed branch by fast-forwarding the PR head. Confirm a clean mergeability check and CI. The expected historical replay result remains exit 1 for GRN21 alone.
+4. **Only with separate authorization:** use the manual Neovim smoke check first. A successful single-issue check cannot establish the quota needed for a full evaluation. A later full run requires its own approval. Check all scheduled rows and the uploaded artifacts. Require successful controls, no unexplained incomplete cases and evidence review of any Green disagreements.
 
 **Separate evidence requirement for generalization:** have independent reviewers select new repositories disjoint from all 40 existing repositories, seal a timestamped evidence snapshot and labels before predictions, resolve disagreements without seeing model output, then score the frozen engine once. Report abstentions, retrieval completeness and Green error denominators alongside any adjudicated result.
 

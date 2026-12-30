@@ -6,6 +6,10 @@ on:
       url:
         description: "GitHub issue URL"
         required: true
+      neovim_smoke:
+        description: "Check Neovim issue #43518 and public Discussion #43502 using the Actions token"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -30,7 +34,16 @@ jobs:
 
       - run: python -m pip install -r requirements.txt
       - name: Run investigate CLI
+        if: ${{ !inputs.neovim_smoke }}
         run: python -m cli investigate "$ISSUE_URL"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ISSUE_URL: ${{ inputs.url }}
+
+      - name: Verify external Discussion and complete Neovim evidence
+        if: inputs.neovim_smoke
+        run: python -m scripts.smoke_neovim
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ISSUE_URL: ${{ inputs.url }}
+          PYTHON_DOTENV_DISABLED: "1"
