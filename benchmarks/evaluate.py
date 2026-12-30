@@ -17,7 +17,12 @@ from backend.contract import write_evidence
 from backend.evidence import DISCOVERY_SOURCES
 from backend.inputs import parse_issue
 from benchmarks.dataset import REAL_DATASET, ROOT, STATUSES, canonical_url, load_dataset, sha
-from benchmarks.reporting import markdown, metrics, summarize
+from benchmarks.reporting import (
+    markdown,
+    metrics,
+    summarize,
+    validate_result,
+)
 from benchmarks.snapshots import normalize, read_snapshot, redact, save_snapshot, utc
 from engine.classifier import classify_if_complete
 from engine.schema import validate_evidence
@@ -340,6 +345,7 @@ def main(argv: list[str] | None = None) -> int:
             budget = TimelineBudget(args.max_wait) if args.max_wait else None
             _evaluate(mode, args.dataset, args.delay, FIXTURE_NOW, section, directory,
                       previous, bool(args.resume), checkpoint, budget)
+                    validate_result(section["metrics"])
             if any(r["diagnostic"] in PROBLEMS for r in section["rows"]):
                 code = 1
                 report["errors"].append(f"{mode} has failed or unfinished cases")
