@@ -1,27 +1,15 @@
-"""Temporary CLI to classify a single evidence JSON file."""
+"""Classify one saved JSON file without network access."""
 
 from __future__ import annotations
 
 import argparse
 import json
 import sys
-from datetime import datetime, timezone
 from pathlib import Path
 
-from engine import classify_issue
-from engine.explainer import explain
-
-
-def _parse_now(value: str | None) -> datetime | None:
-    if value is None:
-        return None
-    text = value.strip()
-    if text.endswith("Z"):
-        text = text[:-1] + "+00:00"
-    dt = datetime.fromisoformat(text)
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
+from cli.output import print_result
+from engine.classifier import classify_if_complete
+from engine.schema import parse_iso
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -41,20 +29,16 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         evidence = json.loads(args.path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        print(f"File not found: {args.path}", file=sys.stderr)
-        return 1
-    except json.JSONDecodeError as exc:
-        print(f"Invalid JSON in {args.path}: {exc}", file=sys.stderr)
+    except (OSError, ValueError, RecursionError):
+        print("Cannot read evidence as UTF-8 JSON.", file=sys.stderr)
         return 1
 
-    result = classify_issue(evidence, now=_parse_now(args.now))
+    try:
+        clock = parse_iso(args.now) if args.now is not None else None
+    except (ValueError, OverflowError):
+        parser.error("Expected an ISO-8601 --now timestamp with a time zone")
 
-    if args.json:
-        print(json.dumps(result, indent=2, ensure_ascii=False))
-    else:
-        print(explain(result))
-    return 0
+    return print_result(evidence, classify_if_complete(evidence, now=clock), as_json=args.json)
 
 
 if __name__ == "__main__":

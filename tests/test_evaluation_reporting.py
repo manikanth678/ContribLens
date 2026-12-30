@@ -1,6 +1,7 @@
 """Offline regression tests for frozen-label accounting, output and replay."""
 
 import json
+from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
 
@@ -17,7 +18,9 @@ def case(n, label="green", **extra):
 
 def evidence(n):
     data = json.loads((evaluate.CASES_DIR / "green_available.json").read_bytes())
-    data["issue"].update(number=n, html_url=case(n)["url"], updated_at="2099-01-01T00:00:00Z")
+    data["issue"].update(number=n, html_url=case(n)["url"], author_association="NONE", labels=[],
+                         updated_at="2026-12-20T00:00:00Z")
+    data["fetched_at"] = "2026-12-20T00:00:00Z"
     data.update(reviews=[], pr_discovery_scope=["verified_links", "issue_body", "comments",
                                                "timeline_cross_references"])
     return data
@@ -25,6 +28,12 @@ def evidence(n):
 
 @pytest.fixture
 def run(tmp_path, monkeypatch, capsys):
+    class FixedClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return evaluate.FIXTURE_NOW
+
+    monkeypatch.setattr(evaluate, "datetime", FixedClock)
     monkeypatch.setenv("GITHUB_TOKEN", "offline-value-only")
     monkeypatch.setattr(evaluate.time, "sleep", lambda _: pytest.fail("real sleep"))
     monkeypatch.setattr(evaluate, "_git", lambda *args: "")

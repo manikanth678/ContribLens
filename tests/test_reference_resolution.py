@@ -61,6 +61,7 @@ def test_positive_public_discussion_resolves_only_ambiguous_reference(lookup):
     assert calls[-2:] == ["/repos/other/pkg/issues/42", "DiscussionReference"]
     result = classify_if_complete(data, now=NOW)
     assert result["status"] == "green"
+    assert public["discussion"]["url"] in result["evidence_urls"]
 
 
 def test_same_repository_discussion_is_verified_once_and_cannot_clear_a_linked_pr(lookup):

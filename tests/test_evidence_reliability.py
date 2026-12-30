@@ -275,6 +275,27 @@ def test_timeline_cannot_discard_a_malformed_possible_pr(github, url):
     check_partial(retrieve_evidence(SLUG, NUMBER), "timeline_reference")
 
 
+@pytest.mark.parametrize("source,expected", [("open_pr", "yellow"), ("later_edit", "red")])
+def test_legacy_export_and_rich_retrieval_preserve_possible_blockers(github, source, expected):
+    routes, path, _, _ = github()
+    if source == "open_pr":
+        pr = add_pr(routes, SLUG)
+        routes[pr]["title"] = "Fixes `#23`"
+        routes[path]["body"] = routes[pr]["html_url"]
+    else:
+        routes[path]["comments"] = 2
+        later = "2026-03-01T06:00:00Z"
+        routes[path + "/comments"] = [
+            dict(comment(SLUG, NUMBER, 1, "I'm working on this."), updated_at="2026-03-01T08:00:00Z"),
+            dict(comment(SLUG, NUMBER, 2, "I withdraw my claim."), created_at=later, updated_at=later),
+        ]
+    with closing(retriever.GitHubClient()) as client:
+        exported = to_classifier_evidence(collect_evidence(client, *SLUG.split("/"), NUMBER))
+    for data in (exported, retrieve_evidence(SLUG, NUMBER)):
+        assert data["retrieval_status"] == "complete" and not data["errors"]
+        assert classify_if_complete(data, now=NOW)["status"] == expected
+
+
 def test_missing_comment_edit_time_is_not_a_complete_live_capture(github):
     routes, path, _, _ = github()
     routes[path]["comments"] = 1

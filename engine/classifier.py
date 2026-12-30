@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+import re
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from .rules import (
@@ -14,7 +15,7 @@ from .rules import (
     detect_linked_prs,
     detect_staleness,
 )
-from .schema import SchemaError, validate_evidence
+from .schema import SchemaError, parse_iso, validate_evidence
 
 RED_KINDS = {
     "issue_closed",
@@ -27,6 +28,8 @@ YELLOW_KINDS = {
     "closed_unmerged_pr",
     "ownership_claim",
     "maintainer_hold",
+    "triage_hold",
+    "possible_competing_pr",
 }
 
 
@@ -50,9 +53,10 @@ def _collect_urls(signals: list[Signal]) -> list[str]:
     urls: list[str] = []
     seen: set[str] = set()
     for s in signals:
-        if s.url and s.url not in seen:
-            urls.append(s.url)
-            seen.add(s.url)
+        for url in [*s.extra.get("released_urls", []), s.url]:
+            if url and url not in seen:
+                urls.append(url)
+                seen.add(url)
     return urls
 
 
@@ -60,26 +64,28 @@ def _next_action(status: str, active: list[Signal], retrieval_status: str) -> st
     if retrieval_status == "partial":
         return "Re-run retrieval to confirm, then re-classify."
     if status == "green":
-        return "Comment on the issue stating your intent, then open a PR."
+        return "Check the latest discussion and coordinate with maintainers before opening a PR."
     if status == "red":
         kinds = {s.kind for s in active}
         if "merged_linked_pr" in kinds:
-            return "Already fixed by a merged PR; look for another open issue."
+            return "Check what the merged PR covered and ask whether further work is needed."
         if "open_linked_pr" in kinds:
-            return "Someone is already working on it; avoid duplicating effort."
+            return "Check the open PR and coordinate with those working on it before duplicating effort."
         if "assigned" in kinds:
             return "Issue is assigned; pick a different issue."
         if "issue_closed" in kinds:
             return "Issue is closed; look for an open issue instead."
         if "maintainer_working" in kinds:
             return "A maintainer is working on this; pick a different issue."
-        return "Issue is taken; pick a different issue."
+        return "Review the blocking evidence before starting."
     if status == "yellow":
         kinds = {s.kind for s in active}
-        if "maintainer_hold" in kinds:
-            return "A maintainer asked to wait; check back after the discussion."
+        if kinds & {"maintainer_hold", "triage_hold"}:
+            return "Wait for triage or clarification; check the discussion with a maintainer."
+        if kinds & {"possible_competing_pr", "open_linked_pr"}:
+            return "Check whether the referenced PR addresses this issue and coordinate first."
         if "ownership_claim" in kinds:
-            return "Someone expressed intent but no PR yet; coordinate first."
+            return "A contribution was offered. Confirm the contributor's plans before starting."
         if "closed_unmerged_pr" in kinds:
             return "A prior PR was closed unmerged; ask if a rework is welcome."
         return "There is cautionary evidence; read the thread before starting."
@@ -96,7 +102,7 @@ def classify_issue(
         now = datetime.now(timezone.utc)
 
     try:
-        validate_evidence(evidence)
+        validate_evidence(evidence, now=now)
     except SchemaError as exc:
         return _empty_result(
             status="gray",
@@ -108,15 +114,7 @@ def classify_issue(
 
     retrieval_status = evidence["retrieval_status"]
     if retrieval_status == "failed":
-        errs = evidence.get("errors") or []
-        detail = f" ({'; '.join(map(str, errs))})" if errs else ""
-        return _empty_result(
-            status="gray",
-            reasons=[f"Evidence retrieval failed{detail}"],
-            next_action="Re-run retrieval or fetch the issue manually.",
-            evidence_urls=[],
-            signals=[],
-        )
+        return _failed(evidence["errors"])
 
     issue = evidence["issue"]
 
@@ -126,19 +124,25 @@ def classify_issue(
         if sig is not None:
             signals.append(sig)
 
-    signals.extend(detect_linked_prs(evidence))
-    signals.extend(detect_competing_prs(evidence))
+    pr_signals = detect_linked_prs(evidence)
+    signals.extend(pr_signals)
+    signals.extend(detect_competing_prs(evidence, pr_signals))
     signals.extend(analyze_comments(evidence))
 
     stale = detect_staleness(evidence, now, max_age_days)
     if stale is not None:
         signals.append(stale)
 
-    red = [s for s in signals if s.kind in RED_KINDS]
-    yellow = [s for s in signals if s.kind in YELLOW_KINDS]
+    red = [s for s in signals if s.kind in RED_KINDS and s.extra.get("attribution") != "mention"]
+    yellow = [s for s in signals if s.kind in YELLOW_KINDS or s.extra.get("attribution") == "mention"]
     stale_only = [s for s in signals if s.kind == "stale"]
+    released = [s for s in signals if s.kind in ("claim_withdrawn", "hold_released")]
 
-    if red:
+    if "fetched_at" in evidence and now - parse_iso(evidence["fetched_at"]) > timedelta(days=max_age_days):
+        status, active = "gray", [Signal("stale_capture", "issue", text="The saved evidence is stale.",
+                                         url=issue["html_url"])]
+        signals.extend(active)
+    elif red:
         status, active = "red", red
     elif yellow:
         status, active = "yellow", yellow
@@ -149,18 +153,20 @@ def classify_issue(
     else:
         status, active = "green", []
 
-    reasons = [s.text for s in active]
+    reasons = list(dict.fromkeys(s.text for s in active))
     if not reasons and status == "green":
-        reasons = ["Issue is open with no assignees, linked PRs, or ownership claims."]
+        reasons = list(dict.fromkeys(s.text for s in released))
+        reasons.append("No current assignment or competing contribution was observed in the checked evidence.")
     if retrieval_status == "partial" and not any(
         "partial" in r.lower() for r in reasons
     ):
         reasons.append("Evidence retrieval was partial; result may be incomplete.")
 
-    evidence_urls = _collect_urls(active)
+    evidence_urls = _collect_urls(active + released)
     issue_url = issue.get("html_url")
     if issue_url and issue_url not in evidence_urls:
         evidence_urls.insert(0, issue_url)
+    evidence_urls.extend(evidence.get("verified_discussions", []))
 
     return {
         "status": status,
@@ -171,51 +177,66 @@ def classify_issue(
     }
 
 
+def _failed(errors: Any) -> dict:
+    """Do not echo untrusted exception text, response bodies or credentials."""
+    codes = set()
+    if isinstance(errors, list):
+        for error in errors:
+            if isinstance(error, dict):
+                code = error.get("status")
+                if type(code) is int and 400 <= code <= 599:
+                    codes.add(str(code))
+            elif isinstance(error, str):
+                codes.update(re.findall(r"\bHTTP\s+([45]\d\d)\b", error, re.I))
+    detail = f" (HTTP {', '.join(sorted(codes))})" if codes else ""
+    return _empty_result("gray", [f"Evidence retrieval failed{detail}."],
+                         "Re-run retrieval or fetch the issue manually.", [], [])
+
+
 def classify_if_complete(
     evidence: dict,
     now=None,
     max_age_days: int = 90,
+    *,
+    raise_on_error: bool = False,
 ) -> dict:
-    """Backend-facing entry point. Never raises.
+    """Backend-facing entry point. Abstain on errors by default.
 
     - complete  -> classify_issue() result unchanged
     - partial   -> gray result with a partial-retrieval reason
-    - failed    -> gray result with the retrieval errors in reasons
+    - failed    -> gray result with safe HTTP status details
     - malformed -> gray result with an "invalid" reason
+
+    The evaluator opts into propagating unexpected exceptions so it can
+    distinguish a classifier crash from an actual Gray prediction.
     """
+    status = evidence.get("retrieval_status") if isinstance(evidence, dict) else None
+    if status == "failed":
+        return _failed(evidence.get("errors"))
     try:
         result = classify_issue(evidence, now=now, max_age_days=max_age_days)
-    except Exception as exc:
+    except Exception:
+        if raise_on_error:
+            raise
         return {
             "status": "gray",
-            "reasons": [f"Evidence is invalid: {exc}"],
+            "reasons": ["Evidence is invalid or could not be classified."],
             "next_action": "Ask the retriever to fix the evidence JSON and re-run.",
             "evidence_urls": [],
             "signals": [],
         }
 
-    status = evidence.get("retrieval_status") if isinstance(evidence, dict) else None
     if status == "complete":
         return result
 
-    errors = evidence.get("errors") if isinstance(evidence, dict) else []
     reasons = list(result.get("reasons") or [])
     if status == "partial":
         if not any("partial" in r.lower() for r in reasons):
             reasons.append("Evidence retrieval was partial; result may be incomplete.")
-    elif status == "failed":
-        reasons = (
-            [f"Evidence retrieval failed: {'; '.join(map(str, errors))}"]
-            if errors
-            else ["Evidence retrieval failed."]
-        )
     return {
         "status": "gray",
         "reasons": reasons,
-        "next_action": result.get(
-            "next_action",
-            "Re-run retrieval or fetch the issue manually.",
-        ),
+        "next_action": "Re-run retrieval with complete evidence before deciding.",
         "evidence_urls": result.get("evidence_urls", []),
         "signals": result.get("signals", []),
     }
