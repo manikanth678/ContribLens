@@ -9,7 +9,7 @@ import platform
 import re
 import subprocess
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -17,7 +17,7 @@ from backend.contract import write_evidence
 from backend.evidence import DISCOVERY_SOURCES
 from backend.inputs import parse_issue
 from benchmarks.dataset import (
-    REAL_DATASET, ROOT, STATUSES, canonical_url, load_dataset, sha
+    REAL_DATASET, ROOT, STATUSES, canonical_url, lf_sha, load_dataset, sha
 )
 from benchmarks.reporting import (
     markdown,
@@ -92,10 +92,12 @@ def _cases(mode, dataset):
 
     rows = []
     hashes = {}
+    lf_hashes = {}
 
     for path in sorted(CASES_DIR.glob("*.json")):
         data = path.read_bytes()
         hashes[path.name] = sha(data)
+        lf_hashes[path.name] = lf_sha(data)
 
         rows.append({
             "case_id": path.stem,
@@ -111,6 +113,7 @@ def _cases(mode, dataset):
     return rows, {
         "cases": len(rows),
         "sha256": sha(json.dumps(hashes, sort_keys=True).encode()),
+        "sha256_lf": sha(json.dumps(lf_hashes, sort_keys=True).encode()),
         "file_sha256": hashes,
     }
 
@@ -131,6 +134,7 @@ def _row(item, index, seen, fixture):
     valid = (
         isinstance(cid, str)
         and re.fullmatch(r"[A-Za-z0-9_-]{1,80}", cid)
+        and not re.fullmatch(r"invalid_\d+|con|prn|aux|nul|com\d|lpt\d", cid, re.I)
         and cid.lower() not in seen
         and label in STATUSES
         and redact(cid) == cid
@@ -158,13 +162,13 @@ def _row(item, index, seen, fixture):
         scenario=str(item.get("scenario", "")),
         notes=str(item.get("notes", "")),
         label_status=str(item.get("label_status", "unverified")),
-        split=item.get("split"),
-        observed_at=item.get("observed_at"),
-        verification_status=item.get("verification_status"),
+        **{key: item.get(key) if isinstance(item.get(key), str) else None
+           for key in ("split", "observed_at", "verification_status", "review_id", "reviewed_at")},
         retrieved_at=None,
         classified_at=None,
         classification_clock=None,
         retrieval_status="not_run",
+        attempted=False,
         reasons=[],
         errors=[] if valid else [{"error": "InvalidCase"}],
         evidence_urls=[],
@@ -176,15 +180,108 @@ def _row(item, index, seen, fixture):
         issue_state=None,
         assignees=[],
         pr_discovery_scope=[],
+        verified_discussions=[],
         diagnostic="not_run" if valid else "invalid_input",
         correct=False,
         eligible=False,
         adjudicated=False,
+        source_snapshot_sha256=None,
+        snapshot_normalized=False,
         snapshot_sha256=None,
     ))
 
 
-def _score(row, data, clock, fixture):
+def _cached_rows(prior, info, rows, fixture):
+    """Bind snapshots to their actual scoring inputs, including the v1 catalog."""
+    original = prior["dataset"]
+    digest = original.get("sha256_lf", original["sha256"])
+    same_input = digest in (info["sha256"], info["sha256_lf"])
+    assets = info.get("asset_sha256_lf")
+    if assets:
+        prior_assets = original.get("asset_sha256_lf", original.get("asset_sha256"))
+        if prior_assets not in (assets, info["asset_sha256"]):
+            raise ValueError("Frozen catalog mismatch")
+    # An explicitly selected, verified split may be replayed from its parent
+    # artifact without scoring the other split or collecting fresh evidence.
+    subset = (assets and digest == assets["real_dataset"]
+              and info["sha256_lf"] in (assets["real_dataset_dev"], assets["real_dataset_holdout"]))
+    if not (same_input or subset):
+        raise ValueError("Frozen dataset mismatch")
+    cached = {row["case_id"]: row for row in prior["rows"]}
+    if (len(cached) != len(prior["rows"]) or len(cached) != original["cases"]
+            or (subset and len(cached) != sum(sum(group.values()) for group in info["split_counts"].values()))
+            or (same_input and len(cached) != len(rows))):
+        raise ValueError("Invalid cached case inventory")
+    fields = ("expected", "scenario", "notes", "label_status", "split", "observed_at", "verification_status",
+              "review_id", "reviewed_at")
+    for row in rows:
+        old = cached.get(row["case_id"])
+        if (old is None or any(old.get(k) != row[k] for k in fields)
+                or (not fixture and old["url"] != row["url"])):
+            raise ValueError("Case identity mismatch")
+    return cached
+
+
+def _independent_review(row):
+    """Require a traceable human attestation, never infer one from a status match."""
+    if (row["label_status"] not in ("verified", "adjudicated")
+            or row["verification_status"] != "independent_human"
+            or not isinstance(row["review_id"], str)
+            or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", row["review_id"])):
+        return False
+    try:
+        reviewed = datetime.fromisoformat(row["reviewed_at"])
+        return reviewed.tzinfo is not None and reviewed <= datetime.fromisoformat(row["classification_clock"])
+    except (TypeError, ValueError):
+        return False
+
+
+def _missing_root(original, url, clock):
+    """A projected-away record or a preflight failure cannot prove a missing issue."""
+    if ("issue" not in original or original["issue"] is not None
+            or any(original.get(k) != [] for k in ("comments", "pull_requests", "reviews", "pr_discovery_scope"))
+            or original.get("verified_discussions", []) != [] or original.get("timeline", []) != []):
+        return False
+    if "repository" in original:
+        if not url:
+            return False
+        owner, repo, _ = parse_issue(url)
+        slug = f"{owner}/{repo}".lower()
+        repository = original["repository"]
+        if isinstance(repository, dict):
+            if f"{repository.get('owner', owner)}/{repository.get('name', repo)}".lower() != slug:
+                return False
+            repository = repository.get("full_name")
+        if not isinstance(repository, str) or repository.lower() != slug:
+            return False
+    try:
+        captured = datetime.fromisoformat(original.get("fetched_at"))
+        return captured.tzinfo is not None and (clock is None or abs(clock - captured) <= timedelta(minutes=5))
+    except (TypeError, ValueError, OverflowError):
+        return False
+
+
+def _prepare_snapshot(original, *, url=None, clock=None):
+    """Projection must never repair bad metadata into an apparently complete case."""
+    data = normalize(original)
+    if (data.get("retrieval_status") == "failed" and any(
+            e.get("source") == "issue" and e.get("status") == 404 for e in data.get("errors", []))):
+        if not _missing_root(original, url, clock):
+            data["errors"].append({"source": "evidence", "error": "InvalidFailureEnvelope"})
+    if data.get("retrieval_status") == "complete":
+        try:
+            validate_evidence(original)
+        except ValueError:
+            try:
+                validate_evidence(data)
+            except ValueError:
+                pass  # Still invalid, e.g. the intentional invalid-state control.
+            else:
+                data["errors"] = [{"source": "evidence", "error": "InvalidBeforeNormalization"}]
+    return data
+
+
+def _score(row, data, clock, fixture, *, original=None):
     status = data.get("retrieval_status")
     issue = data.get("issue") or {}
 
@@ -197,6 +294,8 @@ def _score(row, data, clock, fixture):
         issue_state=issue.get("state"),
         assignees=issue.get("assignees", []),
         pr_discovery_scope=data.get("pr_discovery_scope", []),
+        verified_discussions=data.get("verified_discussions", []),
+        classification_clock=clock.isoformat(),
     )
 
     for key, name in (
@@ -211,7 +310,7 @@ def _score(row, data, clock, fixture):
         row["url"] = issue.get("html_url")
 
     try:
-        validate_evidence(data)
+        validate_evidence(data, now=clock)
         scope = data.get("pr_discovery_scope")
 
         valid = (
@@ -236,7 +335,26 @@ def _score(row, data, clock, fixture):
         })
         data = {**data, "retrieval_status": "partial"}
 
-    result = classify_if_complete(data, now=clock)
+    fixture_control = fixture and row["case_id"] in ("gray_invalid_schema", "gray_retrieval_failed")
+    control = (
+        not fixture
+        and row["scenario"] == "nonexistent_issue_404"
+        and row["expected"] == "gray"
+    )
+    # Complete evidence is still complete if the classifier crashes. Such a
+    # row must remain in the denominator and is never credited as a match.
+    row["eligible"] = bool(valid and status == "complete" and not row["errors"]
+                           and not control and not fixture_control)
+    row["adjudicated"] = row["eligible"] and not fixture and _independent_review(row)
+    result = classify_if_complete(data, now=clock, raise_on_error=True)
+    if (result["status"] == "green" and original is not None and original != data
+            and classify_if_complete(original, now=clock, raise_on_error=True)["status"] != "green"):
+        # Redaction can consume part of an offer. Keep the unfiltered decision
+        # in memory only and persist the abstention so replay stays conservative.
+        status = "partial"
+        data.update(retrieval_status=status, errors=[{"source": "evidence", "error": "RedactionChangedAvailability"}])
+        row.update(retrieval_status=status, errors=data["errors"], eligible=False, adjudicated=False)
+        result = classify_if_complete(data, now=clock, raise_on_error=True)
     prediction = result["status"]
 
     if prediction not in STATUSES:
@@ -245,27 +363,18 @@ def _score(row, data, clock, fixture):
     row.update(
         predicted=prediction,
         classified_at=utc(),
-        classification_clock=clock.isoformat(),
         reasons=result["reasons"],
         evidence_urls=result["evidence_urls"],
         signal_kinds=[s["kind"] for s in result["signals"]],
         next_action=result["next_action"],
     )
 
-    control = (
-        row["scenario"] == "nonexistent_issue_404"
-        and row["expected"] == "gray"
-    )
-
-    if fixture and row["case_id"] in (
-        "gray_invalid_schema",
-        "gray_retrieval_failed",
-    ):
-        passed = (
-            not valid
-            if row["case_id"] == "gray_invalid_schema"
-            else status == "failed"
-        )
+    if fixture_control:
+        if row["case_id"] == "gray_invalid_schema":
+            passed = (not valid and status == "complete" and not row["errors"]
+                      and issue.get("state") == "weird")
+        else:
+            passed = valid and status == "failed" and bool(row["errors"])
 
         row["diagnostic"] = (
             "fixture_control"
@@ -277,11 +386,12 @@ def _score(row, data, clock, fixture):
     elif (
         control
         and status == "failed"
-        and not issue
-        and any(
-            e.get("source") == "issue" and e.get("status") == 404
-            for e in row["errors"]
-        )
+        and data.get("issue") is None
+        and not any(data.get(k) for k in ("comments", "pull_requests", "reviews"))
+        and len(row["errors"]) == 1
+        and row["errors"][0].get("source") == "issue"
+        and row["errors"][0].get("status") == 404
+        and row["errors"][0].get("error") == "HTTPStatusError"
     ):
         row["correct"] = prediction == "gray"
         row["diagnostic"] = (
@@ -291,26 +401,16 @@ def _score(row, data, clock, fixture):
     elif status in ("partial", "failed"):
         row["diagnostic"] = "operational_failure"
 
-    elif (
-        not valid
-        or row["errors"]
-        or any(
-            r.startswith("Evidence is invalid")
-            for r in result["reasons"]
-        )
-    ):
+    elif not valid or row["errors"]:
         row["diagnostic"] = "invalid_evidence"
+        row["eligible"] = False
+        row["adjudicated"] = False
 
     elif control:
         row["diagnostic"] = "control_failure"
 
     else:
-        row["eligible"] = True
         row["correct"] = prediction == row["expected"]
-        row["adjudicated"] = (
-            fixture
-            or row["label_status"] in ("verified", "adjudicated")
-        )
 
         if row["label_status"] == "wrong_label":
             row["diagnostic"] = "wrong_label"
@@ -318,7 +418,7 @@ def _score(row, data, clock, fixture):
         elif row["label_status"] in ("changed", "drift"):
             row["diagnostic"] = "changed_label"
 
-        elif row["adjudicated"]:
+        elif fixture or row["adjudicated"]:
             row["diagnostic"] = (
                 "correct" if row["correct"]
                 else "classification_disagreement"
@@ -335,8 +435,6 @@ def _failure(row, diagnostic, code):
     row.update(
         diagnostic=diagnostic,
         correct=False,
-        eligible=False,
-        adjudicated=False,
     )
     row["errors"].append({
         "source": "evaluation",
@@ -368,17 +466,9 @@ def _evaluate(
     section.update(dataset=info, rows=rows)
     cached = {}
 
-    if previous:
+    if previous is not None:
         source, prior = previous
-        digest = "sha256_lf" if "sha256_lf" in info else "sha256"
-
-        if prior["dataset"].get(digest) != info[digest]:
-            raise ValueError("Frozen dataset mismatch")
-
-        cached = {
-            r["case_id"]: r
-            for r in prior["rows"]
-        }
+        cached = _cached_rows(prior, info, rows, fixture)
 
     checkpoint()
 
@@ -388,41 +478,32 @@ def _evaluate(
 
         cid = row["case_id"]
         old = cached.get(cid)
-        use_cache = False
+        use_cache = previous is not None and (not resume or old["diagnostic"] not in PROBLEMS)
+        reading_snapshot = use_cache
 
         try:
-            use_cache = (
-                previous
-                and (
-                    not resume
-                    or old and old["diagnostic"] not in PROBLEMS
-                )
-            )
-
             if use_cache:
-                if not old or not old.get("snapshot_sha256"):
+                attempted = old.get("attempted", old["retrieved_at"] is not None)
+                if type(attempted) is not bool:
+                    raise ValueError("Invalid attempt flag")
+                row["attempted"] = attempted
+                if old["diagnostic"] == "not_run" and not old.get("snapshot_sha256"):
+                    continue
+                if not attempted or old["diagnostic"] == "not_run":
+                    raise ValueError("Inconsistent cached attempt")
+                if not old.get("snapshot_sha256"):
                     _failure(row, "snapshot_error", "MissingSnapshot")
                     continue
 
-                if (
-                    old["expected"] != row["expected"]
-                    or (
-                        not fixture
-                        and old["url"] != row["url"]
-                    )
-                ):
-                    raise ValueError("Case identity mismatch")
-
-                data = normalize(
-                    read_snapshot(source, cid, old["snapshot_sha256"])
-                )
-                clock = datetime.fromisoformat(
-                    old["classification_clock"]
-                )
-                row["retrieved_at"] = old["retrieved_at"]
+                original = read_snapshot(source, cid, old["snapshot_sha256"])
+                row["source_snapshot_sha256"] = old["snapshot_sha256"]
+                clock = datetime.fromisoformat(old["classification_clock"])
+                if clock.tzinfo is None or (fixture and clock != now):
+                    raise ValueError("Invalid classification clock")
 
             elif fixture:
-                data = normalize(json.loads(item["fixture"]))
+                row["attempted"] = True
+                original = json.loads(item["fixture"])
                 row["retrieved_at"] = utc()
                 clock = now
 
@@ -440,12 +521,11 @@ def _evaluate(
 
                 owner, repo, number = parse_issue(row["url"])
 
+                row["attempted"] = True
                 try:
-                    data = normalize(
-                        _retrieve(f"{owner}/{repo}", number)
-                    )
+                    original = _retrieve(f"{owner}/{repo}", number)
                 except Exception as error:
-                    data = {
+                    original = {
                         "retrieval_status": "failed",
                         "errors": [{
                             "source": "retrieval",
@@ -453,20 +533,34 @@ def _evaluate(
                         }],
                     }
 
-                row["retrieved_at"] = data.get("fetched_at") or utc()
                 clock = datetime.now(timezone.utc)
 
-            if directory:
-                row["snapshot_sha256"] = save_snapshot(
-                    directory, cid, data
-                )
+            data = _prepare_snapshot(original, url=row["url"], clock=clock)
+            if use_cache:
+                row["snapshot_normalized"] = data != original
+                if fixture and data != _prepare_snapshot(json.loads(item["fixture"]), clock=now):
+                    raise ValueError("Snapshot differs from frozen fixture")
+                retrieved = datetime.fromisoformat(old["retrieved_at"])
+                if (retrieved.tzinfo is None or ("fetched_at" in data and (
+                        data["fetched_at"] != old["retrieved_at"]
+                        or (not fixture and abs(clock - retrieved) > timedelta(minutes=5))))):
+                    raise ValueError("Snapshot timestamp mismatch")
+                row["retrieved_at"] = old["retrieved_at"]
+                reading_snapshot = False
+            elif not fixture:
+                row["retrieved_at"] = data.get("fetched_at") or utc()
 
-            _score(row, data, clock, fixture)
+            try:
+                _score(row, data, clock, fixture, original=original)
+            finally:
+                # Preserve sanitized evidence even if classification raised.
+                if directory:
+                    row["snapshot_sha256"] = save_snapshot(directory, cid, data)
 
         except Exception as error:
             _failure(
                 row,
-                "snapshot_error" if use_cache else "evaluation_error",
+                "snapshot_error" if reading_snapshot else "evaluation_error",
                 type(error).__name__,
             )
 
@@ -508,7 +602,8 @@ class TimelineBudget:
         self.wait = max_wait
 
     def before_case(self):
-        if self.remaining <= 1:
+        waited = False
+        while self.remaining <= 1:
             import httpx
 
             response = httpx.get(
@@ -519,16 +614,18 @@ class TimelineBudget:
 
             quota = response.json()["resources"]["core"]
             self.remaining = quota["remaining"]
+            if type(self.remaining) is not int or self.remaining < 0 or type(quota["reset"]) is not int:
+                raise ValueError("Invalid timeline quota")
 
             if self.remaining <= 1:
                 pause = max(1, quota["reset"] - time.time() + 2)
 
-                if pause > self.wait:
+                if waited or pause > self.wait:
                     raise RuntimeError("Insufficient timeline quota")
 
                 self.wait -= pause
                 time.sleep(pause)
-                self.remaining = 1
+                waited = True
 
         self.remaining -= 1
 
@@ -547,8 +644,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-wait", type=int, default=0)
 
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--replay", type=Path)
-    group.add_argument("--resume", type=Path)
+    group.add_argument("--replay", type=Path, help="Offline: rescore saved snapshots at their original clocks.")
+    group.add_argument("--resume", type=Path, help="May contact GitHub: retry failed or unfinished retrievals.")
 
     args = parser.parse_args(argv)
 
@@ -565,12 +662,14 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     directory = args.output_dir
-    directory.mkdir(parents=True, exist_ok=True)
-
     prior_dir = args.replay or args.resume
 
-    if prior_dir and prior_dir.resolve() == directory.resolve():
+    if prior_dir and directory.resolve().is_relative_to(prior_dir.resolve()):
         parser.error("Use a new output directory for replay or resume")
+    outputs = ("evaluation_report.json", "evaluation_report.md", "evaluation_report.md.tmp", "snapshots")
+    if any((directory / name).exists() or (directory / name).is_symlink() for name in outputs):
+        parser.error("Use a new output directory to preserve existing evidence")
+    directory.mkdir(parents=True, exist_ok=True)
 
     heads = _git("rev-parse", "--git-path", "MERGE_HEAD")
     merge_path = ROOT / heads if heads else None
@@ -617,10 +716,11 @@ def main(argv: list[str] | None = None) -> int:
         )
 
         temp = directory / "evaluation_report.md.tmp"
-        temp.write_text(markdown(report), encoding="utf-8")
+        temp.write_text(markdown(report), encoding="utf-8", newline="\n")
         temp.replace(directory / "evaluation_report.md")
 
     code = 0
+    prior_bytes = None
 
     for mode in modes:
         section = report[mode] = dict(dataset={}, rows=[])
@@ -629,30 +729,23 @@ def main(argv: list[str] | None = None) -> int:
             previous = None
 
             if prior_dir:
-                prior_bytes = (
-                    prior_dir / "evaluation_report.json"
-                ).read_bytes()
-
-                report["source_report_sha256"] = sha(prior_bytes)
+                # Bind both cohorts to one immutable copy of the source report.
+                if prior_bytes is None:
+                    prior_bytes = (prior_dir / "evaluation_report.json").read_bytes()
+                    report["source_report_sha256"] = sha(prior_bytes)
                 old = json.loads(prior_bytes)
 
-                if (
-                    not args.resume
-                    and mode == "fixtures"
-                    and mode not in old
-                ):
-                    old = None
-
-                if old is not None:
-                    previous = prior_dir, old[mode]
+                if not isinstance(old, dict) or not isinstance(old.get(mode), dict):
+                    raise ValueError("Required source report section is missing")
+                previous = prior_dir, old[mode]
 
             budget = (
                 TimelineBudget(args.max_wait)
-                if args.max_wait
+                if args.max_wait and not args.replay and mode == "real"
                 else None
             )
 
-            _evaluate(
+            section["metrics"], _ = _evaluate(
                 mode,
                 args.dataset,
                 args.delay,
@@ -668,13 +761,16 @@ def main(argv: list[str] | None = None) -> int:
             # Validate the complete metrics structure before pass/fail checks.
             validate_result(section["metrics"])
 
-            if any(
-                row["diagnostic"] in PROBLEMS
-                for row in section["rows"]
-            ):
+            failed = [row for row in section["rows"]
+                      if row["diagnostic"] in PROBLEMS or (mode == "fixtures" and not row["correct"])]
+            if failed:
                 code = 1
+                first = failed[0]
+                cause = next(iter(first["errors"]), {})
+                detail = " ".join(str(cause[k]) for k in ("source", "error", "status") if k in cause)
                 report["errors"].append(
-                    f"{mode} has failed or unfinished cases"
+                    f"{mode} has {len(failed)} failed or unfinished cases; "
+                    f"first: {first['case_id']} ({first['diagnostic']}) {detail}".rstrip()
                 )
 
         except KeyboardInterrupt:

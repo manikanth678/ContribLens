@@ -16,6 +16,11 @@ def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def lf_sha(data: bytes) -> str:
+    """Compare tracked inputs across LF/CRLF checkouts; snapshots stay byte-exact."""
+    return sha(data.replace(b"\r\n", b"\n"))
+
+
 def canonical_url(value):
     owner, repo, number = parse_issue(value)
     return f"https://github.com/{owner}/{repo}/issues/{number}"
@@ -26,7 +31,7 @@ def load_dataset(path):
     rows = json.loads(data)
     if not isinstance(rows, list) or not rows:
         raise ValueError("Expected a nonempty dataset array")
-    info = {"sha256": sha(data), "sha256_lf": sha(data.replace(b"\r\n", b"\n")),
+    info = {"sha256": sha(data), "sha256_lf": lf_sha(data),
             "cases": len(rows), "split_verified": False}
     if path.resolve() not in [ROOT / name for name in (
         "real_dataset.json", "real_dataset_dev.json", "real_dataset_holdout.json"
@@ -35,10 +40,12 @@ def load_dataset(path):
 
     files = {}
     info["asset_sha256"] = {}
+    info["asset_sha256_lf"] = {}
     for name in ("benchmark_manifest", "label_catalog", "real_dataset",
                  "real_dataset_dev", "real_dataset_holdout"):
         content = (ROOT / f"{name}.json").read_bytes()
         info["asset_sha256"][name] = sha(content)
+        info["asset_sha256_lf"][name] = lf_sha(content)
         files[name] = json.loads(content)
     manifest = files["benchmark_manifest"]
     catalog = files["label_catalog"]

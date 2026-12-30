@@ -1,4 +1,3 @@
-
 """Audit metrics. A status match by itself is insufficient when retrieval failed."""
 
 import json
@@ -14,6 +13,13 @@ def _validate_metrics(data, name="metrics"):
         "total",
         "correct",
         "accuracy",
+        "per_class_errors",
+        "per_class_recall",
+        "expected_not_green",
+        "predicted_green",
+        "false_available_count",
+        "false_available_rate",
+        "green_precision",
         "support",
         "confusion_matrix",
         "unscored_predictions",
@@ -67,16 +73,35 @@ def _validate_metrics(data, name="metrics"):
         raise ValueError(f"{name}: matrix and unscored totals do not match")
 
     support = data["support"]
-    if not isinstance(support, dict) or set(support) != set(CLASSES):
-        raise ValueError(f"{name}: invalid support classes")
+    for key in ("support", "per_class_errors", "per_class_recall"):
+        if not isinstance(data[key], dict) or set(data[key]) != set(CLASSES):
+            raise ValueError(f"{name}: invalid {key} classes")
 
     for label in CLASSES:
         value = support[label]
-        if type(value) is not int or value < 0:
+        if type(value) is not int or value < sum(matrix[label].values()):
             raise ValueError(f"{name}: invalid support for {label}")
+        errors = data["per_class_errors"][label]
+        if type(errors) is not int or not 0 <= value - errors <= matrix[label][label]:
+            raise ValueError(f"{name}: invalid errors for {label}")
+        if data["per_class_recall"][label] != ratio(value - errors, value):
+            raise ValueError(f"{name}: invalid recall for {label}")
 
     if sum(support.values()) > data["total"]:
         raise ValueError(f"{name}: support exceeds total")
+    if (sum(support.values()) - sum(data["per_class_errors"].values()) != data["correct"]
+            or data["accuracy"] != ratio(data["correct"], data["total"])):
+        raise ValueError(f"{name}: inconsistent credited matches")
+    negatives = sum(support.values()) - support["green"]
+    greens = sum(row["green"] for row in matrix.values())
+    false_green = greens - matrix["green"]["green"]
+    green_hits = support["green"] - data["per_class_errors"]["green"]
+    if (any(type(data[key]) is not int for key in ("expected_not_green", "predicted_green", "false_available_count"))
+            or data["expected_not_green"] != negatives or data["predicted_green"] != greens
+            or data["false_available_count"] != false_green
+            or data["false_available_rate"] != ratio(false_green, negatives)
+            or data["green_precision"] != ratio(green_hits, greens)):
+        raise ValueError(f"{name}: inconsistent Green metrics")
 
 
 def validate_result(result):
@@ -101,6 +126,19 @@ def validate_result(result):
 
     for name, split in result["splits"].items():
         _validate_metrics(split, name)
+
+    complete = result["complete_retrieval"]["total"]
+    for key in ("retrieval_counts", "diagnostics"):
+        counts = result[key]
+        if (not isinstance(counts, dict) or any(type(v) is not int or v < 0 for v in counts.values())
+                or sum(counts.values()) != result["total"]):
+            raise ValueError(f"Inconsistent {key} counts")
+    if (type(result["attempted"]) is not int
+            or not 0 <= result["adjudicated"]["total"] <= complete <= result["attempted"] <= result["total"]
+            or complete > result["retrieval_counts"].get("complete", 0)
+            or result["coverage"] != ratio(complete, result["total"])
+            or len(result["false_available_cases"]) != result["false_available_count"]):
+        raise ValueError("Inconsistent coverage or diagnostic counts")
 
     return True
 
@@ -145,6 +183,7 @@ def metrics(rows):
         "per_class_recall": {
             s: ratio(hits[s], totals[s]) for s in STATUSES
         },
+        "per_class_errors": {s: totals[s] - hits[s] for s in STATUSES},
         "support": {
             s: totals[s] for s in STATUSES
         },
@@ -164,9 +203,7 @@ def summarize(rows):
         "complete_retrieval": metrics(complete),
         "adjudicated": metrics(adjudicated),
         "coverage": ratio(len(complete), len(rows)),
-        "attempted": sum(
-            r["diagnostic"] != "not_run" for r in rows
-        ),
+        "attempted": sum(r["attempted"] for r in rows),
         "diagnostics": dict(
             Counter(r["diagnostic"] for r in rows)
         ),
@@ -199,13 +236,15 @@ def markdown(report):
         "",
         f"**Run configuration** `{json.dumps(report['config'], sort_keys=True)}`",
         "",
-        "End-to-end accuracy uses all scheduled cases. Failed or missing evidence earns no "
-        "credit except for explicit controls. Complete accuracy compares usable cases with "
-        "frozen labels. Adjudicated accuracy requires prior label verification. "
+        "Real-world scores measure agreement with frozen candidate labels. End-to-end "
+        "agreement uses all scheduled cases. Failed or missing evidence earns no "
+        "credit except for explicit controls. Complete agreement uses valid complete inputs. "
+        "Adjudicated accuracy requires a documented independent human review. "
         "A dash means no denominator. Matrices show observed predictions, even uncredited Gray matches.",
         "",
         "False-available rate uses all labeled non-Green cases in each cohort. "
         "Green precision uses predicted Green. Recall uses expected class counts.",
+        "The v1 holdout is exposed. Use a new repository-disjoint blind set for generalization.",
         "",
     ]
 
@@ -233,16 +272,17 @@ def markdown(report):
             "",
             f"Diagnostics `{json.dumps(m['diagnostics'], sort_keys=True)}`",
             "",
-            "| Cohort | Correct / total | Accuracy | False available / non-Green | Rate | Green precision |",
+            "| Cohort | Credited / total | Agreement | False available / non-Green | Rate | Green precision |",
             "|---|---:|---:|---:|---:|---:|",
         ])
 
         cohorts = [
             ("End-to-end", m),
             ("Complete", m["complete_retrieval"]),
-            ("Adjudicated", m["adjudicated"]),
             *m["splits"].items(),
         ]
+        if m["adjudicated"]["total"]:
+            cohorts.append(("Independently adjudicated", m["adjudicated"]))
 
         for label, part in cohorts:
             lines.append(
@@ -253,17 +293,20 @@ def markdown(report):
                 f"{pct(part['green_precision'])} |"
             )
 
+        if name == "real" and not m["adjudicated"]["total"]:
+            lines.extend(["", "Adjudicated accuracy unavailable: no eligible independent human reviews."])
+
         lines.extend([
             "",
-            "| Expected / predicted | Green | Yellow | Red | Gray | Recall |",
-            "|---|---:|---:|---:|---:|---:|",
+            "| Expected / predicted | Green | Yellow | Red | Gray | Recall | Uncredited |",
+            "|---|---:|---:|---:|---:|---:|---:|",
         ])
 
         for label, cells in m["confusion_matrix"].items():
             lines.append(
                 f"| {label} | "
                 + " | ".join(map(str, cells.values()))
-                + f" | {pct(m['per_class_recall'][label])} |"
+                + f" | {pct(m['per_class_recall'][label])} | {m['per_class_errors'][label]} |"
             )
 
         lines.extend([

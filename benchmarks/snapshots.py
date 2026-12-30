@@ -9,14 +9,19 @@ from pathlib import Path
 from backend.contract import write_evidence
 from benchmarks.dataset import sha
 
+# Underscores are word characters. A word boundary would miss prefixed
+# environment names such as DATABASE_PASSWORD and AWS_SESSION_TOKEN.
 SECRET = re.compile(
-    r"(?i)\b(?:gh[pousr]_[\w-]+|github_pat_[\w-]+|sk-[\w-]{12,})"
-    r"|(?:authorization|bearer|(?:access_|github_)?token|api[_-]?key|password)"
-    r"\s*[:= ]\s*(?:bearer\s+)?[^\s,;]+"
+    r"(?i)(?<![a-z0-9])(?:gh[pousr]_[\w-]+|github_pat_[\w-]+|sk-[\w-]{12,})"
+    r"""|(?<![a-z0-9])(?:authorization|(?:access_|github_|gh_)?token|api[_-]?key|password)["']?"""
+    r"""\s*[:=]\s*(?:"[^"]*"|'[^']*')"""
+    r"""|(?<![a-z0-9])(?:authorization|bearer|(?:access_|github_|gh_)?token|api[_-]?key|password)["']?"""
+    r"""\s*[:= ]\s*["']?(?:(?:basic|bearer|token)\s+)?[^\s,;"']+"""
     r"|https?://[^/\s]+@[^\s]+"
     r"|-----BEGIN [^-]*PRIVATE KEY-----.*?-----END [^-]*PRIVATE KEY-----", re.S
 )
 LINK = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/(?:issues|pull)/[1-9]\d*(?:#[\w-]+)?", re.ASCII)
+DISCUSSION = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/discussions/[1-9]\d*", re.ASCII)
 FIELDS = {
     "issue": "number title body state author author_association labels assignees created_at updated_at closed_at html_url",
     "comments": "id author author_association body created_at updated_at html_url",
@@ -31,9 +36,10 @@ def utc():
 
 def redact(value):
     if isinstance(value, str):
-        token = os.getenv("GITHUB_TOKEN", "").strip()
-        if token:
-            value = value.replace(token, "[REDACTED]")
+        for key in ("GITHUB_TOKEN", "GH_TOKEN"):
+            token = os.getenv(key, "").strip()
+            if token:
+                value = value.replace(token, "[REDACTED]")
         return SECRET.sub("[REDACTED]", value)
     if isinstance(value, list):
         return [redact(v) for v in value]
@@ -50,7 +56,9 @@ def safe_errors(errors):
         if not isinstance(err, dict):
             output.append({"source": "retrieval", "error": "RetrievalError"})
             continue
-        source = str(err.get("source", "")).split(":")[0]
+        source, separator, _ = str(err.get("source", "")).partition(":")
+        if source == "issue" and separator:
+            source = "reference"
         code = str(err.get("error", ""))
         item = {
             "source": source if re.fullmatch(r"[a-z_]+(?:\[\d+\])?", source) else "retrieval",
@@ -69,17 +77,26 @@ def normalize(data):
     def restricted(row):
         return isinstance(row, dict) and (row.get("private") or row.get("visibility", "public") != "public")
 
-    if restricted(data) or restricted(data.get("repository")) or restricted(data.get("issue")):
+    def restricted_record(row):
+        return restricted(row) or (isinstance(row, dict) and restricted(row.get("repository")))
+
+    if (restricted_record(data) or restricted_record(data.get("issue"))
+            or any(restricted_record(row) for key in ("comments", "pull_requests", "reviews")
+                   if isinstance(data.get(key), list) for row in data[key])):
         return {"retrieval_status": "failed", "errors": [
             {"source": "repository", "error": "PublicRepositoryError"}]}
     result = {k: data[k] for k in ("retrieval_status", "fetched_at") if isinstance(data.get(k), str)}
     if isinstance(data.get("pr_discovery_scope"), list):
         result["pr_discovery_scope"] = [v for v in data["pr_discovery_scope"] if isinstance(v, str)]
+    if isinstance(data.get("verified_discussions"), list):
+        result["verified_discussions"] = [
+            url for url in data["verified_discussions"] if isinstance(url, str) and DISCUSSION.fullmatch(url)
+        ]
     if "errors" in data:
         result["errors"] = safe_errors(data["errors"])
 
     def project(row, fields):
-        if not isinstance(row, dict) or restricted(row) or restricted(row.get("repository")):
+        if not isinstance(row, dict):
             return None
         record = {}
         for key in fields.split():
