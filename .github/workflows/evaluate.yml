@@ -1,13 +1,11 @@
 name: evaluate
 
-env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
-
 on:
   workflow_dispatch:
 
 permissions:
   contents: read
+  discussions: read
   issues: read
   pull-requests: read
 
@@ -17,13 +15,13 @@ jobs:
     timeout-minutes: 115
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+        name: Checkout repository
         with:
           persist-credentials: false
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
+        name: Set up Python
         with:
           python-version: "3.12"
 
@@ -47,9 +45,12 @@ jobs:
 
       - name: Upload reports and public snapshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: classifier-evaluation
-          path: evaluation-output/
-          if-no-files-found: warn
+          path: |
+            evaluation-output/evaluation_report.json
+            evaluation-output/evaluation_report.md
+            evaluation-output/snapshots/*.json
+          if-no-files-found: error
           retention-days: 14
