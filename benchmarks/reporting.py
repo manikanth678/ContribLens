@@ -5,6 +5,55 @@ from collections import Counter
 
 from benchmarks.dataset import STATUSES
 
+CLASSES = ("green", "yellow", "red", "gray")
+
+
+def validate_result(result):
+    required = (
+        "total", "correct", "accuracy", "support",
+        "confusion_matrix", "coverage", "attempted",
+        "retrieval_counts", "adjudicated",
+        "diagnostics", "splits",
+        "false_available_cases",
+        "unscored_predictions",
+    )
+
+    missing = [key for key in required if key not in result]
+
+    if missing:
+        raise ValueError(f"Missing result keys: {missing}")
+
+    matrix = result["confusion_matrix"]
+
+    for row in CLASSES:
+        if row not in matrix:
+            raise ValueError(f"Missing matrix row: {row}")
+
+        for col in CLASSES:
+            value = matrix[row].get(col)
+
+            if type(value) is not int:
+                raise ValueError(
+                    f"Invalid matrix cell [{row}][{col}]: {value!r}"
+                )
+
+    matrix_total = sum(
+        matrix[row][col]
+        for row in CLASSES
+        for col in CLASSES
+    )
+
+    if matrix_total != result["total"]:
+        raise ValueError(
+            f"Matrix total {matrix_total} != {result['total']}"
+        )
+
+    if sum(result["support"].values()) != result["total"]:
+        raise ValueError("Support total does not match total")
+
+    return True
+
+
 
 def ratio(n, d):
     return round(n / d, 4) if d else None
