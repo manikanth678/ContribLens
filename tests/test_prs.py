@@ -34,6 +34,7 @@ def event(repo, number, private=False):
 
 def links(more=False):
     return {"data": {"repository": {"visibility": "PUBLIC", "issue": {
+        "url": "https://github.com/lib/core/issues/7",
         "closedByPullRequestsReferences": {
             "pageInfo": {"hasNextPage": more}, "totalCount": 2,
             "nodes": [{"number": 5, "repository": {"visibility": "PUBLIC",

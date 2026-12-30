@@ -169,6 +169,7 @@ def test_malformed_header_does_not_shorten_cooldown(transport):
 @pytest.mark.parametrize("link", [
     "not a valid Link", '<https://api.github.com/items?page=4>; rel="last"',
     '<https://api.github.com/items?page=2>; REL="next"',
+    '<https://api.github.com/items?page=1>; rel="next"; rel="last"',
 ])
 def test_ambiguous_pagination_is_never_complete(transport, link):
     client, handler, _ = transport
@@ -191,3 +192,122 @@ def test_public_timeline_uses_anonymous_view_with_authenticated_graphql(transpor
     client.graphql("query { viewer { login } }", {})
     requests = [call.args[0] for call in handler.call_args_list]
     assert ["authorization" in r.headers for r in requests] == [True, False, False, True]
+
+
+def test_remembers_last_page_even_if_later_link_header_is_missing(transport):
+    client, handler, _ = transport
+    handler.side_effect = [
+        httpx.Response(200, json=[1], headers={"Link": (
+            '<https://api.github.com/items?page=2>; rel="next", '
+            '<https://api.github.com/items?page=3>; rel="last"'
+        )}),
+        httpx.Response(200, json=[2]),
+    ]
+    with pytest.raises(PartialPageError) as exc:
+        client.get_paginated("/items")
+    assert exc.value.items == [1, 2]
+
+
+@pytest.mark.parametrize("relation", ["next", "last"])
+def test_duplicate_pagination_relations_cannot_conceal_a_page(transport, relation):
+    client, handler, _ = transport
+    link = ", ".join(f'<https://api.github.com/items?page={n}>; rel="{relation}"'
+                     for n in (3, 2 if relation == "next" else 1))
+    handler.side_effect = [httpx.Response(200, json=[1], headers={"Link": link}),
+                           httpx.Response(200, json=[2])]
+    with pytest.raises(PartialPageError) as exc:
+        client.get_paginated("/items")
+    assert exc.value.items == [1] and handler.call_count == 1
+
+
+def test_full_page_without_metadata_needs_confirmation(transport):
+    client, handler, _ = transport
+    handler.side_effect = [httpx.Response(200, json=[1, 2]), httpx.Response(200, json=[3])]
+    assert client.get_paginated("/items", {"per_page": 2}) == [1, 2, 3]
+    assert handler.call_args.args[0].url.params["page"] == "2"
+
+
+def test_oversized_page_cannot_confirm_completion(transport):
+    client, handler, _ = transport
+    handler.return_value = httpx.Response(200, json=[1, 2, 3])
+    with pytest.raises(PartialPageError) as exc:
+        client.get_paginated("/items", {"per_page": 2})
+    assert exc.value.items == [1, 2, 3]
+
+
+def test_full_page_with_only_a_previous_link_cannot_hide_the_next_page(transport):
+    client, handler, _ = transport
+    handler.side_effect = [
+        page([1, 2], "https://api.github.com/items?page=2"),
+        httpx.Response(200, json=[3, 4], headers={"Link": '<https://api.github.com/items?page=1>; rel="prev"'}),
+        httpx.Response(200, json=[5]),
+    ]
+    assert client.get_paginated("/items", {"per_page": 2}) == [1, 2, 3, 4, 5]
+    assert handler.call_args.args[0].url.params["page"] == "3"
+
+
+def test_last_anonymous_request_does_not_block_authenticated_sources(transport):
+    client, handler, _ = transport
+    handler.side_effect = [
+        httpx.Response(200, json=[], headers={"X-RateLimit-Remaining": "0"}),
+        httpx.Response(200, json={"data": {}}),
+        httpx.Response(200, json=[]),
+    ]
+    assert client.get("/example/timeline") == []
+    assert client.graphql("query { viewer { login } }", {}) == {"data": {}}
+    assert client.get("/items") == []
+    with pytest.raises(GitHubRateLimitError):
+        client.get("/other/timeline")
+    assert handler.call_count == 3
+
+
+def test_graphql_200_rate_limit_is_an_error_and_stops_queries(transport):
+    client, handler, _ = transport
+    handler.return_value = httpx.Response(200, json={
+        "errors": [{"type": "RATE_LIMITED", "message": "sensitive"}], "data": None,
+    })
+    for _ in range(2):
+        with pytest.raises(GitHubRateLimitError, match="^((?!sensitive).)*$"):
+            client.graphql("query { viewer { login } }", {})
+    assert handler.call_count == 1
+
+
+def test_investigation_deadline_stops_retry_and_preserves_earlier_pages(transport):
+    from backend.github_client import RequestBudgetError
+
+    client, handler, clock = transport
+
+    def respond(request):
+        if request.url.params.get("page") == "2":
+            clock.monotonic.return_value += 181
+            raise httpx.ReadTimeout("timeout")
+        return page([1], "https://api.github.com/items?page=2")
+
+    handler.side_effect = respond
+    with pytest.raises(PartialPageError) as exc:
+        client.get_paginated("/items")
+    assert exc.value.items == [1] and isinstance(exc.value.cause, RequestBudgetError)
+    assert handler.call_count == 2
+
+
+@pytest.mark.parametrize("graphql", [True, False])
+def test_explicit_secondary_limit_overrides_exhausted_resource(transport, graphql):
+    client, handler, clock = transport
+    error = {"message": "You have exceeded a secondary rate limit."}
+    handler.return_value = httpx.Response(
+        200 if graphql else 403, json={"errors": [error]} if graphql else error,
+        headers={"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "1700000001"},
+    )
+    with pytest.raises(GitHubRateLimitError):
+        if graphql:
+            client.graphql("query { viewer { login } }", {})
+        else:
+            client.get("/example/timeline")
+    clock.monotonic.return_value += 30
+    with pytest.raises(GitHubRateLimitError):
+        if graphql:
+            client.get("/example/timeline")
+        else:
+            client.graphql("query { viewer { login } }", {})
+    assert handler.call_count == 1
+    clock.sleep.assert_not_called()

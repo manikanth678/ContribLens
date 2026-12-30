@@ -37,6 +37,8 @@ def retrieve_evidence(slug: str, number: int) -> dict:
 
     evidence = to_classifier_evidence(raw)
     evidence["pr_discovery_scope"] = raw.get("pr_discovery_scope")
+    if raw.get("verified_discussions"):
+        evidence["verified_discussions"] = raw["verified_discussions"]
     _restore_provenance(raw, evidence)
 
     issue = evidence["issue"]

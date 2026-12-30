@@ -90,6 +90,8 @@ def test_contract_and_classifier_handoff(raw):
     {"pull_requests": [None]},
     {"pr_discovery_scope": []},
     {"pr_discovery_scope": None},
+    {"pr_discovery_scope": ["timeline_cross_references", "issue_body", "comments",
+                            "verified_links", "verified_links"]},
 ])
 def test_fail_closed_on_partial_or_malformed_data(raw, changes):
     classifier = Mock(return_value="available")

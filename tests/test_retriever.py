@@ -39,6 +39,12 @@ def next_page(path, items):
 
 @pytest.fixture
 def github(monkeypatch):
+    class CaptureClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return NOW
+
+    monkeypatch.setattr("backend.evidence.datetime", CaptureClock)
     monkeypatch.setattr("backend.github_client.load_dotenv", lambda: None)
     monkeypatch.setenv("GITHUB_TOKEN", "mock-only")
     monkeypatch.setattr(investigate, "classify_if_complete", partial(classify_if_complete, now=NOW))
@@ -52,6 +58,7 @@ def github(monkeypatch):
             path + "/comments": [],
             path + "/timeline": [],
             "/graphql": {"data": {"repository": {"visibility": "PUBLIC", "issue": {
+                "url": f"https://github.com/{slug}/issues/{number}",
                 "closedByPullRequestsReferences": connection}}}},
         }
         calls = []

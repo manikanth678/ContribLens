@@ -2,7 +2,7 @@ import argparse
 import json
 from datetime import datetime, timezone
 
-from backend.github_client import GitHubClient, fetch_error
+from backend.github_client import GitHubClient, PublicRepositoryError, fetch_error
 from backend.inputs import parse_issue
 from backend.issues import get_issue
 from backend.comments import get_issue_comments
@@ -24,7 +24,7 @@ def _check_record(record, kind, source, errors):
     def text(value):
         return isinstance(value, str) and bool(value.strip())
 
-    if not text(record["author"]) or (kind == "comments" and not text(record["author_association"])):
+    if not text(record["author"]) or (kind in ("issue", "comments") and not text(record["author_association"])):
         errors.append({"source": source, "error": "MissingAuthorMetadata"})
 
     if kind == "reviews":
@@ -32,6 +32,8 @@ def _check_record(record, kind, source, errors):
                  and _timestamp(record["submitted_at"]))
     else:
         valid = _timestamp(record["created_at"])
+        if kind == "comments":
+            valid = valid and _timestamp(record["updated_at"])
         if kind != "comments":
             valid = (valid and _timestamp(record["updated_at"]) and text(record["title"])
                      and record["state"] in ("open", "closed")
@@ -40,21 +42,28 @@ def _check_record(record, kind, source, errors):
             valid = valid and all(text(user) for user in record["assignees"])
         if kind == "pull_requests":
             valid = (valid and type(record["draft"]) is bool and type(record["merged"]) is bool
-                     and (record["merged_at"] is None or _timestamp(record["merged_at"]))
-                     and record["merged"] == (record["merged_at"] is not None)
-                     and (not record["merged"] or record["state"] == "closed"))
+                      and (record["merged_at"] is None or _timestamp(record["merged_at"]))
+                      and record["merged"] == (record["merged_at"] is not None)
+                      and (not record["merged"] or record["state"] == "closed"))
+        if valid:
+            created = datetime.fromisoformat(record["created_at"])
+            valid = (created <= datetime.fromisoformat(record["updated_at"])
+                     and not (record.get("closed_at") and record.get("state") == "open"))
     if not valid:
         errors.append({"source": source, "error": "InvalidRecord"})
 
 
 def collect_evidence(client, owner, repo, issue_number):
     owner, repo, issue_number = parse_issue(f"{owner}/{repo}", issue_number)
+    if isinstance(client, GitHubClient):
+        client.begin_investigation()
     evidence = {
         "repository": f"{owner}/{repo}",
         "issue": None,
         "comments": [],
         "timeline": [],
         "pull_requests": [],
+        "verified_discussions": [],
         "reviews": [],
         "fetched_at": None,
         "retrieval_status": "complete",
@@ -81,26 +90,44 @@ def collect_evidence(client, owner, repo, issue_number):
         for index, comment in enumerate(evidence["comments"]):
             _check_record(comment, "comments", f"comments[{index}]", evidence["errors"])
         seen_ids = {c["id"] for c in evidence["comments"] if type(c["id"]) is int}
-        if type(expected) is not int or expected < 0 or len(seen_ids) < expected:
+        if (type(expected) is not int or len(seen_ids) != expected
+                or len(seen_ids) != len(evidence["comments"])):
             evidence["errors"].append({"source": "comments", "error": "IncompleteCommentCount"})
         timeline = fetch(
             "timeline", lambda: get_issue_timeline(client, *target, errors=evidence["errors"]), []
         )
         # Retain only event metadata. Nested sources and actors may be private.
-        evidence["timeline"] = [
-            {key: event[key] for key in ("event", "id", "created_at") if key in event}
-            for event in timeline if isinstance(event, dict)
-        ]
+        seen_events = set()
+        for event in timeline:
+            if isinstance(event, dict) and isinstance(event.get("event"), str):
+                metadata = {"event": event["event"]}
+                if type(event.get("id")) is int:
+                    key = (event["event"], event["id"])
+                    if key in seen_events:
+                        evidence["errors"].append({"source": "timeline", "error": "DuplicateEvent"})
+                        continue
+                    seen_events.add(key)
+                    metadata["id"] = event["id"]
+                if _timestamp(event.get("created_at")):
+                    metadata["created_at"] = event["created_at"]
+                evidence["timeline"].append(metadata)
         if getattr(client, "authenticated", False) is not True:
             evidence["errors"].append({"source": "verified_links", "error": "MissingVerifiedLinkCoverage"})
-        evidence["pull_requests"] = fetch(
-            "pull_requests",
-            lambda: find_referenced_prs(
+        try:
+            evidence["pull_requests"] = find_referenced_prs(
                 client, timeline, target=target, body=issue["body"],
-                comments=evidence["comments"], errors=evidence["errors"]
-            ),
-            []
-        )
+                comments=evidence["comments"], errors=evidence["errors"],
+                verified_discussions=evidence["verified_discussions"],
+            )
+        except PublicRepositoryError as error:
+            # The root became restricted after the REST visibility preflight.
+            evidence["errors"].append(fetch_error("repository", error))
+            evidence.update(issue=None, comments=[], timeline=[], pull_requests=[],
+                            verified_discussions=[], retrieval_status="failed",
+                            fetched_at=datetime.now(timezone.utc).isoformat())
+            return evidence
+        except FETCH_ERRORS as error:
+            evidence["errors"].append(fetch_error("pull_requests", error))
         # Record successfully checked sources, not just configured capabilities.
         failures = {error["source"].split("[")[0] for error in evidence["errors"]}
         if "timeline" in failures or "timeline_reference" in failures:

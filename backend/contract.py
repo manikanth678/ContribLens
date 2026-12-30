@@ -128,6 +128,8 @@ def to_classifier_evidence(raw):
     if issue:
         if not isinstance(raw.get("timeline"), list):
             errors.append({"source": "timeline", "error": "MissingCollection"})
+        if isinstance(scope, list) and len(scope) > len(DISCOVERY_SOURCES):
+            errors.append({"source": "pr_discovery_scope", "error": "InvalidDiscoveryScope"})
         for source in DISCOVERY_SOURCES:
             if isinstance(scope, list) and source in scope:
                 continue
@@ -186,7 +188,7 @@ def write_evidence(evidence, output):
     """Replace atomically so a concurrent reader never sees a truncated file."""
     path = Path(output)
     stream = NamedTemporaryFile(
-        mode="w", encoding="utf-8", dir=path.parent, delete=False
+        mode="w", encoding="utf-8", newline="\n", dir=path.parent, delete=False
     )
     temp = Path(stream.name)
     try:

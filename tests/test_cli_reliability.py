@@ -62,7 +62,7 @@ def investigate(tmp_path):
             },
             f"{root}/comments:2": failure if fail_page else {"json": [claim]},
             "/graphql:1": {"json": {"data": {"repository": {
-                "visibility": "PUBLIC", "issue": {"closedByPullRequestsReferences": {
+                "visibility": "PUBLIC", "issue": {"url": URL, "closedByPullRequestsReferences": {
                     "nodes": [], "pageInfo": {"hasNextPage": False}, "totalCount": 0
                 }}
             }}}},

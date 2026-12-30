@@ -24,6 +24,7 @@ def test_collect_any_issue(owner, repo, issue_number):
         "body": "Bug description",
         "state": "open",
         "user": {"login": "reporter"},
+        "author_association": "NONE",
         "labels": [{"name": "bug"}],
         "assignees": [],
         "html_url": f"https://github.com/{owner}/{repo}/issues/{issue_number}",

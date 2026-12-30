@@ -181,3 +181,149 @@ def test_failed_review_page_keeps_earlier_attributed_review(github):
     review, = data["reviews"]
     assert (review["repository"], review["pull_request"]) == ("other/package", 5)
     assert review["author_association"] == "MEMBER"
+
+
+@pytest.mark.parametrize("contradiction", [
+    {"number": 6}, {"repository": {"full_name": "other/widget"}},
+    {"html_url": "https://github.com/acme/widget/pull/6"},
+    {"repository_url": "https://api.github.com/repos/other/widget"},
+])
+def test_conflicting_timeline_identity_is_incomplete(github, contradiction):
+    routes, path, _, calls = github()
+    routes[path + "/timeline"] = [{"event": "cross-referenced", "source": {"issue": {
+        "pull_request": {"url": "https://api.github.com/repos/acme/widget/pulls/5"},
+        **contradiction,
+    }}}]
+    check_partial(retrieve_evidence(SLUG, NUMBER), "timeline_reference")
+    assert "/repos/acme/widget/pulls/5" not in calls
+
+
+def test_number_requires_valid_identity_before_discarding_as_non_pr(github):
+    routes, path, _, _ = github()
+    routes[path]["body"] = "see #5"
+    routes["/repos/acme/widget/issues/5"] = {
+        "number": 5, "html_url": "https://github.com/acme/widget/pull/5",
+    }
+    check_partial(retrieve_evidence(SLUG, NUMBER), "pull_request")
+
+
+def test_duplicate_verified_nodes_or_reviews_mark_gaps(github):
+    routes, _, links, calls = github()
+    pr = add_pr(routes, SLUG)
+    links.update(totalCount=2, nodes=[
+        {"number": 5, "repository": {"nameWithOwner": name, "visibility": "PUBLIC"}}
+        for name in (SLUG, SLUG.upper())
+    ])
+    routes[pr + "/reviews"] = [dict(
+        id=1, state="COMMENTED", user={"login": "reviewer"}, submitted_at=STAMP, body="OK",
+        html_url=f"https://github.com/{SLUG}/pull/5#pullrequestreview-1",
+    )] * 2
+    data = retrieve_evidence(SLUG, NUMBER)
+    check_partial(data, "verified_links")
+    check_partial(data, "reviews")
+    assert len(data["reviews"]) == 1 and calls.count(pr) == 1
+
+
+@pytest.mark.parametrize("rate_limited", [False, True])
+def test_graphql_restricted_root_discards_rest_content(github, rate_limited):
+    routes, path, _, _ = github()
+    routes[path]["body"] = "sensitive"
+    routes[path]["comments"] = 1
+    routes[path + "/comments"] = [comment(SLUG, NUMBER, 1, "sensitive")]
+    routes["/graphql"]["data"]["repository"]["visibility"] = "PRIVATE"
+    if rate_limited:
+        routes["/graphql"]["errors"] = [{"type": "RATE_LIMITED"}]
+    data = retrieve_evidence(SLUG, NUMBER)
+    assert data["retrieval_status"] == "failed" and data["issue"] is None
+    assert "sensitive" not in str(data) and not data["comments"]
+
+
+def test_visibility_cache_is_scoped_to_one_investigation(github):
+    routes, path, _, calls = github()
+    with closing(retriever.GitHubClient()) as client:
+        assert collect_evidence(client, "acme", "widget", NUMBER)["retrieval_status"] == "complete"
+        routes["/repos/acme/widget"] = {"private": True, "full_name": SLUG}
+        data = collect_evidence(client, "acme", "widget", NUMBER)
+    assert data["retrieval_status"] == "failed" and data["issue"] is None
+    assert calls.count(path) == 1
+
+
+def test_comment_with_missing_role_retains_body_and_cannot_clear_issue(github):
+    routes, path, _, _ = github()
+    routes[path]["comments"] = 1
+    entry = comment(SLUG, NUMBER, 1, "I can help with this")
+    entry.pop("author_association")
+    routes[path + "/comments"] = [entry]
+    data = retrieve_evidence(SLUG, NUMBER)
+    check_partial(data, "comments")
+    assert data["comments"][0]["body"] == entry["body"]
+
+
+def test_missing_reporter_role_is_incomplete(github):
+    routes, path, _, _ = github()
+    del routes[path]["author_association"]
+    check_partial(retrieve_evidence(SLUG, NUMBER), "issue")
+
+
+@pytest.mark.parametrize("url", [None, "https://github.com/acme/widget/pull/7",
+                                 "https://github.com/acme/widget/issues/8"])
+def test_timeline_cannot_discard_a_malformed_possible_pr(github, url):
+    routes, path, _, _ = github()
+    routes[path + "/timeline"] = [{"event": "cross-referenced", "source": {
+        "issue": {"number": 7, "html_url": url}
+    }}]
+    check_partial(retrieve_evidence(SLUG, NUMBER), "timeline_reference")
+
+
+def test_missing_comment_edit_time_is_not_a_complete_live_capture(github):
+    routes, path, _, _ = github()
+    routes[path]["comments"] = 1
+    row = comment(SLUG, NUMBER, 7, "I'm working on this.")
+    del row["updated_at"]
+    routes[path + "/comments"] = [row]
+    check_partial(retrieve_evidence(SLUG, NUMBER), "comments")
+
+
+@pytest.mark.parametrize("change", [
+    {"repository": {"private": True}},
+    {"repository": {"visibility": "internal"}},
+    {"repository": {"full_name": "another/project"}},
+    {"repository_url": "https://api.github.com/repos/another/project"},
+])
+def test_contradictory_root_repository_never_reaches_exports(github, change):
+    routes, path, _, _ = github()
+    routes[path].update(change, body="restricted-content")
+    data = retrieve_evidence(SLUG, NUMBER)
+    assert data["retrieval_status"] == "failed" and data["issue"] is None
+    assert "restricted-content" not in str(data)
+
+
+def test_private_page_records_are_excluded_before_projection(github):
+    routes, path, _, _ = github()
+    pr = add_pr(routes, SLUG)
+    routes[path].update(body=routes[pr]["html_url"], comments=2)
+    routes[path + "/comments"] = [
+        dict(comment(SLUG, NUMBER, 1, "restricted-content"), repository={"private": True}),
+        comment(SLUG, NUMBER, 2),
+    ]
+    routes[pr + "/reviews"] = [dict(
+        id=1, user={"login": "restricted-reviewer"}, state="APPROVED", body="restricted-content",
+        visibility="internal", submitted_at=STAMP,
+        html_url=routes[pr]["html_url"] + "#pullrequestreview-1",
+    )]
+    with closing(retriever.GitHubClient()) as client:
+        raw = collect_evidence(client, *SLUG.split("/"), NUMBER)
+    for data in (raw, to_classifier_evidence(raw), retrieve_evidence(SLUG, NUMBER)):
+        assert data["retrieval_status"] == "partial" and "restricted-" not in str(data)
+        assert [c["id"] for c in data["comments"]] == [2] and not data["reviews"]
+
+
+def test_duplicate_timeline_events_cannot_confirm_coverage(github):
+    routes, path, _, _ = github()
+    timeline = path + "/timeline"
+    event = {"event": "labeled", "id": 51}
+    routes[timeline] = next_page(timeline, [event])
+    routes[timeline + "?page=2"] = [event]
+    data = retrieve_evidence(SLUG, NUMBER)
+    check_partial(data, "timeline")
+    assert "timeline_cross_references" not in data["pr_discovery_scope"]

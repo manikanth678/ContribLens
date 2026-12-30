@@ -94,13 +94,15 @@ def test_cli_export_paginated_evidence(connect, monkeypatch, tmp_path, pages):
             return httpx.Response(200, json={"full_name": "a/b", "private": False})
         if path == "/repos/a/b/issues/3":
             return httpx.Response(200, json=dict(
-                number=3, title="Bug", body=None, user={"login": "reporter"}, labels=[], assignees=[],
+                number=3, title="Bug", body=None, user={"login": "reporter"}, author_association="NONE",
+                labels=[], assignees=[],
                 state="open", comments=2, created_at="2025-01-01T00:00:00Z", updated_at="2025-01-02T00:00:00Z",
                 closed_at=None, html_url="https://github.com/a/b/issues/3"))
         if path == "/graphql":
             assert request.method == "POST"
             return httpx.Response(200, json={"data": {"repository": {
-                "visibility": "PUBLIC", "issue": {"closedByPullRequestsReferences": {
+                "visibility": "PUBLIC", "issue": {"url": "https://github.com/a/b/issues/3",
+                                                  "closedByPullRequestsReferences": {
                     "nodes": [], "totalCount": 0, "pageInfo": {"hasNextPage": False}}}}}})
         assert path.endswith(("/comments", "/timeline"))
         page = int(request.url.params.get("page", 1))

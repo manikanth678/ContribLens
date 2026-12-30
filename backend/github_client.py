@@ -1,4 +1,5 @@
 import os
+import re
 import time
 from email.utils import parsedate_to_datetime
 from urllib.parse import urlsplit
@@ -6,7 +7,7 @@ from urllib.parse import urlsplit
 import httpx
 from dotenv import load_dotenv
 
-from backend.inputs import parse_repository
+from backend.inputs import parse_repository, verify_source_url
 
 
 class GitHubRateLimitError(httpx.HTTPStatusError):
@@ -21,10 +22,32 @@ class PublicRepositoryError(ValueError):
     pass
 
 
+class RequestBudgetError(ValueError):
+    """The investigation used up its time for starting new requests."""
+
+
+def check_public_record(record, slug=None):
+    """Reject contradictory REST metadata before projecting fields out of a record."""
+    repository = record.get("repository")
+    for item in (record, repository):
+        if isinstance(item, dict) and (item.get("private", False) is not False
+                                      or item.get("visibility", "public") != "public"):
+            raise PublicRepositoryError("Expected public GitHub data")
+    if slug and "repository_url" in record:
+        verify_source_url(record["repository_url"], f"https://api.github.com/repos/{slug}")
+    if slug and isinstance(repository, dict) and "full_name" in repository:
+        if repository["full_name"].lower() != slug.lower():
+            raise ValueError("Unexpected GitHub repository")
+
+
 def fetch_error(source, error):
     detail = {"source": source, "error": type(error).__name__}
     if isinstance(error, httpx.HTTPStatusError) and not error.response.is_success:
         detail["status"] = error.response.status_code
+        # A failed visibility preflight is not an observed root issue 404.
+        path = error.request.url.path
+        if source == "issue" and path.startswith("/repos/") and path.count("/") == 3:
+            detail["source"] = "repository"
     return detail
 
 
@@ -114,27 +137,46 @@ class GitHubClient:
             timeout=15.0, follow_redirects=False, transport=transport,
         )
         self.max_pages = max_pages
+        self._cooldowns = {}
+        self.begin_investigation()
+
+    def begin_investigation(self):
+        """Recheck repository visibility for each case, retaining rate limits."""
         self._public = {}
-        self._blocked_until = 0
+        self._deadline = time.monotonic() + 180
+
+    def _block(self, resource, response, delay):
+        self._cooldowns[resource] = (time.monotonic() + max(delay, 1), response)
 
     def _request(self, endpoint, params=None, *, payload=None):
         path = _validate_url(endpoint).path
+        anonymous = not self.authenticated or path.endswith("/timeline")
+        resource = "graphql" if payload is not None else "search" if path.startswith("/search/") else "core"
+        bucket = (anonymous, resource)
         for attempt in range(3):
-            if time.monotonic() < self._blocked_until:
-                raise GitHubRateLimitError(
-                    "GitHub API cooldown active", request=self._limited.request,
-                    response=self._limited,
-                )
+            now = time.monotonic()
+            for key in ("all", bucket):
+                if key in self._cooldowns:
+                    until, limited_response = self._cooldowns[key]
+                    if now < until:
+                        raise GitHubRateLimitError(
+                            "GitHub API cooldown active", request=limited_response.request,
+                            response=limited_response,
+                        )
+                    del self._cooldowns[key]
+            timeout = min(15, self._deadline - now)
+            if timeout <= 0:
+                raise RequestBudgetError("Investigation time budget exhausted")
             try:
                 if payload is None:
-                    request = self.client.build_request("GET", endpoint, params=params)
+                    request = self.client.build_request("GET", endpoint, params=params, timeout=timeout)
                     # A token-scoped timeline can omit public cross-references
                     # or include non-public events. Request the public view.
                     if path.endswith("/timeline"):
                         request.headers.pop("authorization", None)
                     response = self.client.send(request)
                 else:
-                    response = self.client.post(endpoint, json=payload)
+                    response = self.client.post(endpoint, json=payload, timeout=timeout)
             except httpx.TransportError:
                 if attempt == 2:
                     raise
@@ -144,17 +186,22 @@ class GitHubClient:
             status = response.status_code
             delay = _retry_delay(response)
             exhausted = response.headers.get("x-ratelimit-remaining") == "0"
+            secondary = status in (403, 429) and "secondary rate limit" in response.text.lower()
             limited = status == 429 or (status == 403 and (
                 exhausted or "retry-after" in response.headers or
                 "rate limit" in response.text.lower()
             ))
             if limited or exhausted or (status >= 500 and delay is not None):
                 wait = delay if delay is not None else 60
+                if secondary and "retry-after" not in response.headers:
+                    wait = max(60, wait)
                 if (limited or status >= 500) and attempt < 2 and wait <= 2:
                     time.sleep(max(0.25, wait))
                     continue
-                self._blocked_until = time.monotonic() + max(wait, 1)
-                self._limited = response
+                # Primary limits are per credential/resource. A shared secondary
+                # cooldown must still stop calls across all resources.
+                primary = exhausted and not secondary and status != 429 and "retry-after" not in response.headers
+                self._block(bucket if primary else "all", response, wait)
                 if limited:
                     raise GitHubRateLimitError(
                         "GitHub API rate limit reached", request=response.request,
@@ -185,19 +232,37 @@ class GitHubClient:
         path = _validate_url(endpoint).path.split("/")
         if len(path) > 4 and path[1] == "repos":
             self.require_public(path[2], path[3])
+            return f"{path[2]}/{path[3]}"
 
     def get(self, endpoint, params=None):
-        self._check_resource(endpoint)
+        slug = self._check_resource(endpoint)
         data = self._request(endpoint, params).json()
-        if isinstance(data, dict) and (data.get("private") or
-                                      data.get("visibility", "public") != "public"):
-            raise PublicRepositoryError("Expected public GitHub data")
+        if isinstance(data, dict):
+            check_public_record(data, slug)
         return data
 
     def graphql(self, query, variables):
         if not self.authenticated or not query.lstrip().startswith("query"):
             raise ValueError("Expected authenticated GitHub query")
-        return self._request("/graphql", payload={"query": query, "variables": variables}).json()
+        response = self._request("/graphql", payload={"query": query, "variables": variables})
+        result = response.json()
+        # GitHub can report GraphQL rate limits inside a successful HTTP response.
+        errors = result.get("errors") if isinstance(result, dict) else None
+        graphql_errors = [e for e in errors if isinstance(e, dict)] if isinstance(errors, list) else []
+        secondary = any("secondary rate limit" in str(e.get("message", "")).lower() for e in graphql_errors)
+        if secondary or any(e.get("type") == "RATE_LIMITED" for e in graphql_errors):
+            wait = _retry_delay(response) or 60
+            if secondary and "retry-after" not in response.headers:
+                wait = max(60, wait)
+            self._block("all" if secondary else (False, "graphql"), response, wait)
+            # A partial response can also revoke the earlier REST visibility check.
+            data = result.get("data")
+            repository = data.get("repository") if isinstance(data, dict) else None
+            if isinstance(repository, dict) and repository.get("visibility") in ("PRIVATE", "INTERNAL"):
+                raise PublicRepositoryError("Restricted GitHub repository")
+            raise GitHubRateLimitError("GraphQL rate limit reached", request=response.request,
+                                        response=response)
+        return result
 
     def _pages(self, endpoint, params):
         self._check_resource(endpoint)
@@ -209,27 +274,56 @@ class GitHubClient:
             repo_id = self.require_public(parts[2], parts[3]).get("id")
             if type(repo_id) is int:
                 allowed.add(f"/repositories/{repo_id}/{parts[4]}".lower())
-        for _ in range(self.max_pages):
-            response = self._request(endpoint, query)
-            yield response.json()
-            links = response.links
-            if "link" in response.headers and (not links or links.keys() - {"first", "last", "prev", "next"}):
-                raise ValueError("Invalid pagination relations")
-            link = links.get("next")
-            if link is None:
-                if "last" in links:
-                    last = httpx.URL(links["last"]["url"]).params.get("page", "0")
-                    if int(last) != int(query.get("page", 1)):
-                        raise ValueError("Missing next page")
-                return
-            # Reuse the original endpoint and filters, even for numeric repository links.
+
+        def linked_page(link):
             url = link.get("url")
             parsed = _validate_url(url)
             pagination = httpx.URL(url).params
-            page = int(query.get("page", 1)) + 1
-            if (not parsed.netloc or parsed.path.lower() not in allowed
-                    or pagination.get_list("page") != [str(page)]
+            pages = pagination.get_list("page")
+            if (not parsed.netloc or parsed.path.lower() not in allowed or len(pages) != 1
+                    or not pages[0].isascii() or not pages[0].isdecimal()
+                    or pages[0].startswith("0")
                     or pagination.get_list("per_page") not in ([], [str(query["per_page"])])):
+                raise ValueError("Unexpected GitHub page")
+            return int(pages[0])
+
+        last = None
+        for _ in range(self.max_pages):
+            response = self._request(endpoint, query)
+            data = response.json()
+            yield data
+            if isinstance(data, list) and len(data) > query["per_page"]:
+                raise ValueError("Oversized GitHub page")
+            links = response.links
+            # HTTPX keys links by relation, silently replacing duplicate entries.
+            if "link" in response.headers and (
+                not links or links.keys() - {"first", "last", "prev", "next"}
+                or response.headers["link"].count("<") != len(links)
+                or len(re.findall(r";\s*rel\s*=", response.headers["link"], re.I)) != len(links)
+            ):
+                raise ValueError("Invalid pagination relations")
+            current = int(query.get("page", 1))
+            if (("prev" in links and linked_page(links["prev"]) != current - 1)
+                    or ("first" in links and linked_page(links["first"]) != 1)):
+                raise ValueError("Inconsistent prior page")
+            if "last" in links:
+                advertised = linked_page(links["last"])
+                if advertised < current or (last is not None and advertised != last):
+                    raise ValueError("Inconsistent last page")
+                last = advertised
+            link = links.get("next")
+            if link is None:
+                if last is not None and current != last:
+                    raise ValueError("Missing next page")
+                # A full page without a known end is ambiguous, even if a
+                # previous-page link survived a truncated response.
+                if last is None and isinstance(data, list) and len(data) == query["per_page"]:
+                    query["page"] = current + 1
+                    continue
+                return
+            # Reuse the original endpoint and filters, even for numeric repository links.
+            page = linked_page(link)
+            if page != current + 1 or (last is not None and page > last):
                 raise ValueError("Unexpected GitHub page")
             query["page"] = page
         raise PaginationLimitError("GitHub page limit exceeded")

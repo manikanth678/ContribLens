@@ -1,5 +1,6 @@
 """Bounded public repository and issue discovery through GitHub REST search."""
 
+from backend.github_client import check_public_record, collect_records
 from backend.inputs import parse_repository
 
 
@@ -16,25 +17,33 @@ def _validate_limit(limit: int) -> None:
         raise ValueError("Search limit must be an integer from 1 to 1000")
 
 
+def _public_items(result, project):
+    """Keep valid search results even if a sibling is malformed or out of scope."""
+    items = collect_records(result["items"], "search", [], project)
+    incomplete = result["incomplete_results"] or len(items) != len(result["items"])
+    return {**result, "items": items, "incomplete_results": incomplete}
+
+
 def search_repositories(client, keyword: str, language: str | None = None, limit: int = 20):
     _validate_limit(limit)
     query = f"{_literal(keyword)} is:public"
     if language is not None:
         query += f" language:{_literal(language)}"
     result = client.search("/search/repositories", query, limit)
-    items = []
-    for repo in result["items"]:
+
+    def project(repo):
         if repo.get("private") is not False or repo.get("visibility", "public") != "public":
-            continue
+            return None
         owner, name = parse_repository(repo["full_name"])
-        items.append({
+        return {
             "full_name": f"{owner}/{name}",
             "description": repo.get("description"),
             "language": repo.get("language"),
             "stargazers_count": repo.get("stargazers_count"),
             "html_url": f"https://github.com/{owner}/{name}",
-        })
-    return {**result, "items": items}
+        }
+
+    return _public_items(result, project)
 
 
 def search_issues(client, repository: str, keyword: str = "", state: str = "open",
@@ -54,19 +63,21 @@ def search_issues(client, repository: str, keyword: str = "", state: str = "open
 
     client.require_public(owner, repo)
     result = client.search("/search/issues", " ".join(parts), limit)
-    expected = f"https://api.github.com/repos/{owner}/{repo}".lower()
-    items = []
-    for issue in result["items"]:
-        if "pull_request" in issue or issue["repository_url"].lower() != expected:
-            continue
+    def project(issue):
+        check_public_record(issue, f"{owner}/{repo}")
+        if "pull_request" in issue or "repository_url" not in issue:
+            return None
         number = issue["number"]
-        if type(number) is not int or number <= 0:
-            raise ValueError("Invalid issue number from GitHub")
-        items.append({
+        if (type(number) is not int or number <= 0 or issue["state"] not in ("open", "closed")
+                or not isinstance(issue["title"], str) or not isinstance(issue["labels"], list)
+                or not all(isinstance(label["name"], str) for label in issue["labels"])):
+            raise ValueError("Invalid issue from GitHub")
+        return {
             "number": number,
             "title": issue["title"],
             "state": issue["state"],
             "labels": [label["name"] for label in issue["labels"]],
             "html_url": f"https://github.com/{owner}/{repo}/issues/{number}",
-        })
-    return {**result, "items": items}
+        }
+
+    return _public_items(result, project)
