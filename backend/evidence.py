@@ -138,6 +138,17 @@ def collect_evidence(client, owner, repo, issue_number):
         for pr in evidence["pull_requests"]:
             pr_owner, pr_repo = pr["repository"].split("/", 1)
             ref = f"{pr['repository']}#{pr['number']}"
+            # The collector emits `url`; detectors read `html_url`. Mirror
+            # the value so both keys are always available downstream without
+            # removing `url` (preserves the existing evidence JSON contract).
+            if "html_url" not in pr and "url" in pr:
+                pr["html_url"] = pr["url"]
+            # Only a GitHub-established closing link may populate
+            # `linked_issue`. Text mentions and timeline cross-references
+            # stay in `relationship` and are classified more conservatively
+            # by engine/evidence.py.
+            if pr.get("relationship") == "verified_link":
+                pr["linked_issue"] = issue_number
             _check_record(pr, "pull_requests", f"pull_request:{ref}", evidence["errors"])
             reviews = fetch(
                 f"reviews:{ref}",
