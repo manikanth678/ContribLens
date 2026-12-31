@@ -17,13 +17,24 @@ from .rules import (
 )
 from .schema import SchemaError, parse_iso, validate_evidence
 
+
+# Signals that represent a confirmed, current blocker.
+#
+# NOTE: `open_linked_pr` is intentionally absent. Its status contribution
+# depends on the attribution category in `signal.extra["attribution"]` and is
+# decided in `_classify_signals`:
+#   - verified_link (fresh)           -> Red
+#   - verified_link (stale)           -> Yellow
+#   - explicit_issue_reference        -> Yellow
+#   - probable_scope_overlap          -> Yellow
+#   - incidental_mention              -> informational (no status effect)
 RED_KINDS = {
     "issue_closed",
     "assigned",
-    "open_linked_pr",
     "merged_linked_pr",
     "maintainer_working",
 }
+
 YELLOW_KINDS = {
     "closed_unmerged_pr",
     "ownership_claim",
@@ -31,6 +42,13 @@ YELLOW_KINDS = {
     "triage_hold",
     "possible_competing_pr",
 }
+
+# Configurable evidence-age policies. Overridable per classification call.
+OWNERSHIP_CLAIM_MAX_AGE_DAYS = 30
+COMPETING_PR_ACTIVITY_MAX_AGE_DAYS = 14
+
+# Attribution categories that must not affect status at all.
+_INFORMATIONAL_ATTRIBUTIONS = frozenset({"incidental_mention"})
 
 
 def _empty_result(
@@ -60,7 +78,77 @@ def _collect_urls(signals: list[Signal]) -> list[str]:
     return urls
 
 
-def _next_action(status: str, active: list[Signal], retrieval_status: str) -> str:
+def _latest_signal_time(signal: Signal) -> datetime | None:
+    """Best available activity timestamp for staleness checks.
+
+    PR signals carry activity timestamps in `extra`; other signals carry
+    them in `created_at`.
+    """
+    for key in ("pr_updated_at", "pr_merged_at", "pr_closed_at", "pr_created_at"):
+        value = signal.extra.get(key)
+        if value:
+            try:
+                return parse_iso(value)
+            except (TypeError, ValueError):
+                continue
+    return signal.created_at
+
+
+def _is_stale_signal(
+    signal: Signal, now: datetime, max_age_days: int
+) -> bool:
+    ts = _latest_signal_time(signal)
+    if ts is None:
+        return False
+    return (now - ts) > timedelta(days=max_age_days)
+
+
+def _classify_signals(
+    signals: list[Signal],
+    now: datetime,
+    ownership_claim_max_age_days: int,
+    competing_pr_activity_max_age_days: int,
+) -> tuple[list[Signal], list[Signal], list[Signal]]:
+    """Split signals into red / yellow / informational buckets.
+
+    Attribution-aware for `open_linked_pr`. See ``RED_KINDS`` comment.
+    """
+    red: list[Signal] = []
+    yellow: list[Signal] = []
+    informational: list[Signal] = []
+    for s in signals:
+        if s.kind == "open_linked_pr":
+            attribution = s.extra.get("attribution")
+            if attribution in _INFORMATIONAL_ATTRIBUTIONS:
+                informational.append(s)
+                continue
+            if (
+                attribution == "verified_link"
+                and not _is_stale_signal(
+                    s, now, competing_pr_activity_max_age_days
+                )
+            ):
+                red.append(s)
+                continue
+            yellow.append(s)
+            continue
+        if s.kind in RED_KINDS:
+            red.append(s)
+            continue
+        if s.kind in YELLOW_KINDS:
+            yellow.append(s)
+            continue
+        informational.append(s)
+    return red, yellow, informational
+
+
+def _next_action(
+    status: str,
+    active: list[Signal],
+    retrieval_status: str,
+    now: datetime,
+    competing_pr_activity_max_age_days: int,
+) -> str:
     if retrieval_status == "partial":
         return "Re-run retrieval to confirm, then re-classify."
     if status == "green":
@@ -80,6 +168,17 @@ def _next_action(status: str, active: list[Signal], retrieval_status: str) -> st
         return "Review the blocking evidence before starting."
     if status == "yellow":
         kinds = {s.kind for s in active}
+        # Stale verified-link PR: ask the author before assuming abandoned.
+        for s in active:
+            if (
+                s.kind == "open_linked_pr"
+                and s.extra.get("attribution") == "verified_link"
+                and _is_stale_signal(s, now, competing_pr_activity_max_age_days)
+            ):
+                return (
+                    "A previously verified PR appears inactive; ask the "
+                    "author whether they still plan to finish it."
+                )
         if kinds & {"maintainer_hold", "triage_hold"}:
             return "Wait for triage or clarification; check the discussion with a maintainer."
         if kinds & {"possible_competing_pr", "open_linked_pr"}:
@@ -96,8 +195,15 @@ def classify_issue(
     evidence: dict,
     now: datetime | None = None,
     max_age_days: int = 90,
+    *,
+    ownership_claim_max_age_days: int = OWNERSHIP_CLAIM_MAX_AGE_DAYS,
+    competing_pr_activity_max_age_days: int = COMPETING_PR_ACTIVITY_MAX_AGE_DAYS,
 ) -> dict[str, Any]:
-    """Classify an issue into green / yellow / red / gray."""
+    """Classify an issue into green / yellow / red / gray.
+
+    The four-state status is kept separate from evidence quality; see
+    `engine/quality.py` for the quality explanation module.
+    """
     if now is None:
         now = datetime.now(timezone.utc)
 
@@ -133,14 +239,29 @@ def classify_issue(
     if stale is not None:
         signals.append(stale)
 
-    red = [s for s in signals if s.kind in RED_KINDS and s.extra.get("attribution") != "mention"]
-    yellow = [s for s in signals if s.kind in YELLOW_KINDS or s.extra.get("attribution") == "mention"]
+    red, yellow, _informational = _classify_signals(
+        signals,
+        now,
+        ownership_claim_max_age_days,
+        competing_pr_activity_max_age_days,
+    )
     stale_only = [s for s in signals if s.kind == "stale"]
-    released = [s for s in signals if s.kind in ("claim_withdrawn", "hold_released")]
+    released = [
+        s for s in signals if s.kind in ("claim_withdrawn", "hold_released")
+    ]
 
-    if "fetched_at" in evidence and now - parse_iso(evidence["fetched_at"]) > timedelta(days=max_age_days):
-        status, active = "gray", [Signal("stale_capture", "issue", text="The saved evidence is stale.",
-                                         url=issue["html_url"])]
+    if (
+        "fetched_at" in evidence
+        and now - parse_iso(evidence["fetched_at"]) > timedelta(days=max_age_days)
+    ):
+        status, active = "gray", [
+            Signal(
+                "stale_capture",
+                "issue",
+                text="The saved evidence is stale.",
+                url=issue["html_url"],
+            )
+        ]
         signals.extend(active)
     elif red:
         status, active = "red", red
@@ -156,11 +277,46 @@ def classify_issue(
     reasons = list(dict.fromkeys(s.text for s in active))
     if not reasons and status == "green":
         reasons = list(dict.fromkeys(s.text for s in released))
-        reasons.append("No current assignment or competing contribution was observed in the checked evidence.")
+        reasons.append(
+            "No current assignment or competing contribution was observed "
+            "in the checked evidence."
+        )
     if retrieval_status == "partial" and not any(
         "partial" in r.lower() for r in reasons
     ):
         reasons.append("Evidence retrieval was partial; result may be incomplete.")
+
+    # Annotate stale-but-still-blocking signals so callers see why
+    # clarification is required rather than a silent Green.
+    if status in ("yellow", "red"):
+        for s in active:
+            if (
+                s.kind == "ownership_claim"
+                and _is_stale_signal(
+                    s, now, ownership_claim_max_age_days
+                )
+            ):
+                note = (
+                    "An ownership claim is older than the configured age "
+                    "policy; confirm whether the contributor is still "
+                    "working on it."
+                )
+                if note not in reasons:
+                    reasons.append(note)
+            if (
+                s.kind == "open_linked_pr"
+                and s.extra.get("attribution") == "verified_link"
+                and _is_stale_signal(
+                    s, now, competing_pr_activity_max_age_days
+                )
+            ):
+                note = (
+                    "A verified open PR has not been updated within the "
+                    "configured activity window; confirm whether it is "
+                    "still active."
+                )
+                if note not in reasons:
+                    reasons.append(note)
 
     evidence_urls = _collect_urls(active + released)
     issue_url = issue.get("html_url")
@@ -171,7 +327,13 @@ def classify_issue(
     return {
         "status": status,
         "reasons": reasons,
-        "next_action": _next_action(status, active, retrieval_status),
+        "next_action": _next_action(
+            status,
+            active,
+            retrieval_status,
+            now,
+            competing_pr_activity_max_age_days,
+        ),
         "evidence_urls": evidence_urls,
         "signals": [s.to_dict() for s in signals],
     }
@@ -189,8 +351,13 @@ def _failed(errors: Any) -> dict:
             elif isinstance(error, str):
                 codes.update(re.findall(r"\bHTTP\s+([45]\d\d)\b", error, re.I))
     detail = f" (HTTP {', '.join(sorted(codes))})" if codes else ""
-    return _empty_result("gray", [f"Evidence retrieval failed{detail}."],
-                         "Re-run retrieval or fetch the issue manually.", [], [])
+    return _empty_result(
+        "gray",
+        [f"Evidence retrieval failed{detail}."],
+        "Re-run retrieval or fetch the issue manually.",
+        [],
+        [],
+    )
 
 
 def classify_if_complete(
@@ -199,6 +366,8 @@ def classify_if_complete(
     max_age_days: int = 90,
     *,
     raise_on_error: bool = False,
+    ownership_claim_max_age_days: int = OWNERSHIP_CLAIM_MAX_AGE_DAYS,
+    competing_pr_activity_max_age_days: int = COMPETING_PR_ACTIVITY_MAX_AGE_DAYS,
 ) -> dict:
     """Backend-facing entry point. Abstain on errors by default.
 
@@ -214,7 +383,13 @@ def classify_if_complete(
     if status == "failed":
         return _failed(evidence.get("errors"))
     try:
-        result = classify_issue(evidence, now=now, max_age_days=max_age_days)
+        result = classify_issue(
+            evidence,
+            now=now,
+            max_age_days=max_age_days,
+            ownership_claim_max_age_days=ownership_claim_max_age_days,
+            competing_pr_activity_max_age_days=competing_pr_activity_max_age_days,
+        )
     except Exception:
         if raise_on_error:
             raise
