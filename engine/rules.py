@@ -17,6 +17,23 @@ from .intent import (
 from .schema import GITHUB_RECORD, is_maintainer, parse_iso
 
 
+# Explicit attribution categories for competing-work analysis.
+#
+# Only `verified_link` represents a relationship that GitHub itself has
+# established (via closing reference, timeline, or GraphQL connection).
+# The remaining categories are derived from PR text or collector metadata
+# and must be treated more conservatively. `unknown_relationship` is
+# represented by ``None`` from ``_attribution`` so that no signal is
+# emitted — we never invent a relationship GitHub has not established.
+ATTRIBUTION_CATEGORIES = (
+    "verified_link",
+    "explicit_issue_reference",
+    "probable_scope_overlap",
+    "incidental_mention",
+    "unknown_relationship",
+)
+
+
 # ---------------------------------------------------------------------------
 # Signal type
 # ---------------------------------------------------------------------------
@@ -91,9 +108,17 @@ _UNCERTAIN_TARGET = re.compile(r"\b(?:not|never|doesn't|won't|cannot|if|might|ma
 
 
 def _attribution(pr: dict, issue_number: int, repo_slug: str) -> str | None:
-    """Distinguish a verified link, an explicit target, and an incidental mention."""
+    """Classify the strength of a PR's relationship to an issue.
+
+    Returns one of ``ATTRIBUTION_CATEGORIES`` except ``unknown_relationship``
+    (represented by ``None`` so no signal is emitted). Only ``verified_link``
+    is established by GitHub itself; the others are derived from text or
+    collector metadata.
+    """
+    # 1. GitHub-established link (closing reference, timeline, GraphQL).
     if pr.get("linked_issue") == issue_number:
-        return "verified"
+        return "verified_link"
+
     pr_slug = pr.get("repository") or _repo_slug_from_url(pr.get("html_url", ""))
     same_repo = pr_slug.lower() == repo_slug.lower()
     slug = re.escape(repo_slug)
@@ -101,39 +126,88 @@ def _attribution(pr: dict, issue_number: int, repo_slug: str) -> str | None:
     prefixes = [rf"{slug}#", rf"https://github\.com/{slug}/issues/"]
     if same_repo:
         prefixes.append("#")
-    reference = re.compile(rf"(?<![\w./-])(?:{'|'.join(prefixes)}){issue_number}\b", re.I)
+    reference = re.compile(
+        rf"(?<![\w./-])(?:{'|'.join(prefixes)}){issue_number}\b", re.I
+    )
     mention = False
     for line in prose(f"{pr['title']}\n{pr.get('body') or ''}"):
         for match in reference.finditer(line):
             prefix = line[max(0, match.start() - 100):match.start()]
-            if (_TARGETS_ISSUE.search(prefix) and not _UNCERTAIN_TARGET.search(prefix)
+            if (_TARGETS_ISSUE.search(prefix)
+                    and not _UNCERTAIN_TARGET.search(prefix)
                     and not line[match.end():].startswith("?")):
-                return "targeted"
+                return "explicit_issue_reference"
             mention = True
+    # A merged PR that only mentions the issue remains informational.
     if mention and not pr["merged"]:
-        return "mention"
-    if pr["state"] == "open" and pr.get("relationship") in ("cross_reference", "pr_url", "number_reference"):
-        return "possible"
+        return "incidental_mention"
+    # Collector metadata hints: probable overlap, not established.
+    if pr["state"] == "open" and pr.get("relationship") in (
+        "cross_reference", "pr_url", "number_reference"
+    ):
+        return "probable_scope_overlap"
     return None
+
+
+def _pr_timestamps(pr: dict) -> dict[str, str]:
+    """PR lifecycle timestamps for time-aware evidence analysis.
+
+    These fields are additive to the existing evidence JSON contract; they
+    never replace or remove existing keys.
+    """
+    timestamps: dict[str, str] = {}
+    for name in ("created_at", "updated_at", "closed_at", "merged_at"):
+        if pr.get(name):
+            timestamps[f"pr_{name}"] = pr[name]
+    return timestamps
 
 
 def _classify_pr_signal(pr: dict, attribution: str) -> Signal:
     slug = _repo_slug_from_url(pr["html_url"])
     label = f"{slug}#{pr['number']}"
-    if pr["merged"] and attribution == "verified":
+    if pr["merged"] and attribution == "verified_link":
         kind, text = "merged_linked_pr", f"Linked PR {label} was merged."
     elif pr["merged"]:
-        kind, text = "possible_competing_pr", f"Merged PR {label} mentions a fix; its link is unverified."
+        kind, text = (
+            "possible_competing_pr",
+            f"Merged PR {label} mentions a fix; its link is unverified.",
+        )
     elif pr["state"] == "closed":
-        kind, text = "closed_unmerged_pr", f"Related PR {label} was closed without merging."
-    elif attribution == "possible":
-        kind, text = "possible_competing_pr", f"Open PR {label} was referenced; its scope is unclear."
-    elif attribution == "mention":
-        kind, text = "open_linked_pr", f"Open PR {label} mentions the issue; its scope is unclear."
-    elif attribution == "verified":
-        kind, text = "open_linked_pr", f"GitHub links open PR {label} to this issue."
+        kind, text = (
+            "closed_unmerged_pr",
+            f"Related PR {label} was closed without merging.",
+        )
+    elif attribution == "probable_scope_overlap":
+        kind, text = (
+            "possible_competing_pr",
+            f"Open PR {label} was referenced; its scope is unclear.",
+        )
+    elif attribution == "incidental_mention":
+        kind, text = (
+            "open_linked_pr",
+            f"Open PR {label} mentions the issue; its scope is unclear.",
+        )
+    elif attribution == "verified_link":
+        kind, text = (
+            "open_linked_pr",
+            f"GitHub links open PR {label} to this issue.",
+        )
+    elif attribution == "explicit_issue_reference":
+        kind, text = (
+            "open_linked_pr",
+            f"Open PR {label} explicitly describes work on this issue.",
+        )
     else:
-        kind, text = "open_linked_pr", f"Open PR {label} explicitly describes work on this issue."
+        kind, text = (
+            "open_linked_pr",
+            f"Open PR {label} explicitly describes work on this issue.",
+        )
+    extra: dict[str, Any] = {
+        "pr_number": pr["number"],
+        "repository": slug,
+        "attribution": attribution,
+        **_pr_timestamps(pr),
+    }
     return Signal(
         kind=kind,
         source="pr",
@@ -141,7 +215,7 @@ def _classify_pr_signal(pr: dict, attribution: str) -> Signal:
         text=text,
         url=pr.get("html_url"),
         created_at=parse_iso(pr["merged_at"]) if pr.get("merged_at") else None,
-        extra={"pr_number": pr["number"], "repository": slug, "attribution": attribution},
+        extra=extra,
     )
 
 
@@ -155,20 +229,25 @@ def detect_linked_prs(evidence: dict) -> list[Signal]:
         attribution = _attribution(pr, issue_number, repo_slug)
         # The eight-key collector export predates `relationship`. Its open
         # candidates are still discovered references, even without prose.
-        if (not attribution and pr["state"] == "open" and "relationship" not in pr
+        if (not attribution and pr["state"] == "open"
+                and "relationship" not in pr
                 and ("repository" in evidence or "pr_discovery_scope" in evidence)):
-            attribution = "possible"
+            attribution = "probable_scope_overlap"
         if attribution:
             signals.append(_classify_pr_signal(pr, attribution))
     return signals
 
 
-def detect_competing_prs(evidence: dict, signals: list[Signal] | None = None) -> list[Signal]:
+def detect_competing_prs(
+    evidence: dict, signals: list[Signal] | None = None
+) -> list[Signal]:
     """Informational: multiple open PRs independently target the same issue."""
     if signals is None:
         signals = detect_linked_prs(evidence)
     linked = [
-        s for s in signals if s.kind == "open_linked_pr" and s.extra["attribution"] in ("verified", "targeted")
+        s for s in signals
+        if s.kind == "open_linked_pr"
+        and s.extra["attribution"] in ("verified_link", "explicit_issue_reference")
     ]
     if len(linked) >= 2:
         return [
@@ -176,8 +255,10 @@ def detect_competing_prs(evidence: dict, signals: list[Signal] | None = None) ->
                 kind="competing_prs",
                 source="pr",
                 text=f"{len(linked)} open PRs target this issue",
-                extra={"pr_numbers": [s.extra["pr_number"] for s in linked],
-                       "pr_urls": [s.url for s in linked]},
+                extra={
+                    "pr_numbers": [s.extra["pr_number"] for s in linked],
+                    "pr_urls": [s.url for s in linked],
+                },
             )
         ]
     return []
@@ -193,19 +274,33 @@ def analyze_comments(evidence: dict) -> list[Signal]:
     signals: list[Signal] = []
     for label in issue.get("labels", []):
         normalized = re.sub(r"[-_: ]+", " ", label.strip().lower()).removeprefix("status ")
-        if normalized in ("needs triage", "needs clarification", "needs more info", "awaiting feedback"):
-            signals.append(Signal("triage_hold", "issue", text=f"Current issue label: {label}.",
-                                  url=issue["html_url"]))
+        if normalized in (
+            "needs triage", "needs clarification", "needs more info", "awaiting feedback"
+        ):
+            signals.append(Signal(
+                "triage_hold", "issue",
+                text=f"Current issue label: {label}.",
+                url=issue["html_url"],
+            ))
 
-    releases = {"claim_withdrawn": {"ownership_claim", "maintainer_working"},
-                "hold_released": {"maintainer_hold"}}
+    releases = {
+        # A withdrawal cancels firm claims, maintainer-reported work, AND
+        # conditional offers, so a later withdrawal clears an earlier soft offer.
+        "claim_withdrawn": {
+            "ownership_claim", "maintainer_working", "conditional_interest"
+        },
+        "hold_released": {"maintainer_hold"},
+    }
 
     def order(comment):
         anchor = comment["html_url"].rsplit("#issuecomment-", 1)[-1]
         return parse_iso(comment["created_at"]), len(anchor), anchor
 
     comments = sorted(evidence.get("comments", []), key=order)
-    edits = {c["html_url"]: parse_iso(c["updated_at"]) for c in comments if c.get("updated_at")}
+    edits = {
+        c["html_url"]: parse_iso(c["updated_at"])
+        for c in comments if c.get("updated_at")
+    }
     # The issue's last activity is an upper bound on changes to the body.
     edits[issue["html_url"]] = parse_iso(issue["updated_at"])
     collected = "repository" in evidence or "pr_discovery_scope" in evidence
@@ -223,18 +318,30 @@ def analyze_comments(evidence: dict) -> list[Signal]:
                     continue
                 # A claim edited after the release may have been renewed. The
                 # file export omits comment edit times; keep those claims.
-                cleared = {s.url for s in signals if s.kind in releases[kind]
-                           and s.author.casefold() == author.casefold()
-                           and (s.url == post["html_url"] or (
-                               (not collected or s.url in edits)
-                               and edits.get(s.url, s.created_at) <= posted))}
+                cleared = {
+                    s.url for s in signals
+                    if s.kind in releases[kind]
+                    and s.author.casefold() == author.casefold()
+                    and (
+                        s.url == post["html_url"]
+                        or (
+                            (not collected or s.url in edits)
+                            and edits.get(s.url, s.created_at) <= posted
+                        )
+                    )
+                }
                 if not cleared:
                     continue
                 details["released_urls"] = sorted(cleared)
-                signals = [s for s in signals if s.kind not in releases[kind] or s.url not in cleared]
+                signals = [
+                    s for s in signals
+                    if s.kind not in releases[kind] or s.url not in cleared
+                ]
                 emitted.difference_update(releases[kind])
             if kind not in emitted:
-                signals.append(Signal(kind, source, author, reason, post["html_url"], posted, details))
+                signals.append(Signal(
+                    kind, source, author, reason, post["html_url"], posted, details
+                ))
                 emitted.add(kind)
 
     return signals
