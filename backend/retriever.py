@@ -1,6 +1,6 @@
-"""Bridge the detailed GitHub collector to the investigation CLI."""
+"""Bridge the detailed GitHub collector to the investigation CLI and API."""
 
-from contextlib import closing
+from contextlib import closing, nullcontext
 
 from backend.contract import to_classifier_evidence
 from backend.evidence import collect_evidence
@@ -29,11 +29,11 @@ def _restore_provenance(raw: dict, evidence: dict) -> None:
             record.update({key: source[key] for key in fields if key in source})
 
 
-def retrieve_evidence(slug: str, number: int) -> dict:
-    """Return classifier evidence, retaining partial results and source errors."""
+def retrieve_evidence(slug: str, number: int, *, client: GitHubClient | None = None) -> dict:
+    """Return classifier evidence. A caller supplying a client owns its lifetime."""
     target = parse_issue(slug, number)
-    with closing(GitHubClient()) as client:
-        raw = collect_evidence(client, *target)
+    with closing(GitHubClient()) if client is None else nullcontext(client) as source:
+        raw = collect_evidence(source, *target)
 
     evidence = to_classifier_evidence(raw)
     evidence["pr_discovery_scope"] = raw.get("pr_discovery_scope")

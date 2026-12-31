@@ -37,11 +37,19 @@ call .venv\Scripts\activate.bat
 python -m pip install -r requirements.txt
 python -m pip check
 python -m pytest -q
-python -m compileall -q backend cli engine benchmarks tests
+python -m compileall -q api backend cli engine benchmarks scripts tests
 git diff --check
 ```
 
-The tests run offline. For a separate public API smoke check, run `python -m cli investigate "https://github.com/google/langextract/issues/709" --json` and then `echo %ERRORLEVEL%`. Live results change as contributors update issues.
+The tests run offline. For a separate live CLI check against GitHub, run `python -m cli investigate "https://github.com/google/langextract/issues/709" --json` and then `echo %ERRORLEVEL%`. Live results change as contributors update issues.
+
+## Investigation API
+
+Run `python -m api` from the repository root. The local server listens at `http://127.0.0.1:8000`. Set a read-only, public-only `GITHUB_TOKEN` in the **server process environment** before startup to enable investigations. The API does not load `.env` or accept browser credentials for GitHub.
+
+- `GET /health` checks liveness. `GET /ready` checks local configuration. Neither contacts GitHub.
+- `POST /v1/investigate` accepts `{"url":"https://github.com/owner/repo/issues/123"}` as JSON. Read `result.status`, `result.retrieval_status` and `result.fetched_at` together. Partial evidence always returns Gray.
+- `GET /openapi.json` serves the [OpenAPI contract](docs/openapi.json). See the [integration guide](docs/investigation_api.md) for examples, errors, cache freshness and operating limits.
 
 ## Discover and investigate
 
@@ -108,7 +116,7 @@ If the issue cannot be retrieved, the retriever returns `failed` with a null iss
 
 ```powershell
 python -m pytest -v
-python -m compileall -q backend cli engine benchmarks tests
+python -m compileall -q api backend cli engine benchmarks scripts tests
 python -m pip check
 git diff --check
 git status --short
