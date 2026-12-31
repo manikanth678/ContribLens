@@ -15,13 +15,13 @@ with these **top-level keys**:
 
 The core shape supports the original controlled fixtures. Only use a trusted producer's `complete` assertion: the five keys alone cannot establish which GitHub sources were queried. For live decisions prefer `backend.retriever.retrieve_evidence` and then `engine.classifier.classify_if_complete`.
 
-### Collector metadata
+## Collector metadata
 
 | Key | Meaning |
 |---|---|
 | `repository` | `owner`, `name` and `full_name` in the live/file export. Identity must match the issue URL. The benchmark retains the canonical URL instead of copying this object. |
 | `fetched_at` | UTC capture time, required on the rich collector path and the compact export. Capture time bounds the observations and never refreshes old issue activity. |
-| `pr_discovery_scope` | Successful sources. A complete rich capture has exactly `verified_links`, `timeline_cross_references`, `issue_body`, `comments`, once each. Errors can still make it partial even if all four were searched. |
+| `pr_discovery_scope` | Successful discovery sources. A complete rich capture has exactly `verified_links`, `timeline_cross_references`, `issue_body`, `comments`, once each. An [error resolving a reference](#errors) can still make retrieval partial even when all four sources were searched. |
 | `reviews` | Submitted reviews, required for the rich collector and file export; `[]` is valid. |
 | `verified_discussions` | Optional canonical URLs for positively resolved public discussion numbers. These URLs explain excluded references. The discussion threads themselves are outside the search scope. |
 
@@ -91,6 +91,8 @@ The bounded collector checks a public repository before fetching its resources. 
 ## `errors`
 
 Retrieval errors carry a source, error class or code and optional HTTP status. For example, `[{"source":"comments","error":"HTTPStatusError","status":404}]`. Legacy string errors are accepted. Successful retrieval has an empty error array.
+
+`pull_request` identifies the discovery stage. For example, a bare `#N` in the issue body can produce `pull_request:issue_body` when `GET /repos/{owner}/{repo}/issues/{N}` fails before any PR request. [Benchmark snapshots](../benchmarks/snapshots.py) strip the source suffix. A saved `pull_request` 404 alone cannot identify the endpoint or establish that a PR existed. If the secondary reference remains unresolved, retrieval stays `partial` and the guard returns Gray. Only a failed root lookup can qualify for the benchmark's missing-issue control.
 
 ## Decision order and result
 
