@@ -38,6 +38,7 @@ RED_KINDS = {
 YELLOW_KINDS = {
     "closed_unmerged_pr",
     "ownership_claim",
+    "conditional_interest",
     "maintainer_hold",
     "triage_hold",
     "possible_competing_pr",
@@ -119,17 +120,19 @@ def _classify_signals(
     for s in signals:
         if s.kind == "open_linked_pr":
             attribution = s.extra.get("attribution")
-            if attribution in _INFORMATIONAL_ATTRIBUTIONS:
-                informational.append(s)
+            if attribution == "verified_link":
+                if _is_stale_signal(s, now, competing_pr_activity_max_age_days):
+                    yellow.append(s)
+                else:
+                    red.append(s)
                 continue
-            if (
-                attribution == "verified_link"
-                and not _is_stale_signal(
-                    s, now, competing_pr_activity_max_age_days
-                )
-            ):
+            if attribution == "explicit_issue_reference":
+                # Textual closing reference ("Fixes #N"). Preserved as Red to
+                # match pre-PR behavior: it is a claim of competing work,
+                # not a weak mention.
                 red.append(s)
                 continue
+            # probable_scope_overlap and incidental_mention -> Yellow
             yellow.append(s)
             continue
         if s.kind in RED_KINDS:
