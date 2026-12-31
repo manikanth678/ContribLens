@@ -15,7 +15,7 @@ _TASK = (
     r"|pick (?:this|it) up\b"
     r"|(?:implement|submit|contribute|prepare) (?:a |the )?(?:fix|change|solution|patch|feature)\b"
 )
-_PR = r"(?:submit|open|send|raise|prepare|contribute|put together) (?:a |the |my )?(?:draft )?(?:pr|pull request|patch)\b"
+_PR = r"(?:submit|open|send|raise|prepare|draft|put together|contribute) (?:a |the |my )?(?:draft )?(?:pr|pull request|patch)\b"
 
 ACTIVE_CLAIM_PATTERNS = _patterns(
     rf"\bi(?:'ll| will| can) (?:{_TASK}|{_PR})",
@@ -23,8 +23,19 @@ ACTIVE_CLAIM_PATTERNS = _patterns(
     r"\bi(?:'m| am) (?:still |currently |already )?(?:working on|preparing|writing) (?:a|the) (?:fix|patch|pr|pull request)\b",
     r"\bi(?:'m| am) (?:already |still )?on it\b",
     r"\bi(?:'ve| have) (?:got|taken) (?:this|it)(?: (?:one|issue|on|covered|handled))?(?=[.!?,;:]|$)",
+    # Work already started
+    r"\bi(?:'ve| have) (?:already )?(?:started|begun) (?:work(?:ing)? on|on) (?:this|it)\b",
+    r"\bi (?:already )?(?:started|began) (?:work(?:ing)? on|on) (?:this|it)\b",
+    r"\bi(?:'ve| have) (?:already )?been working on (?:this|it)\b",
+    r"\bi(?:'m| am) (?:already |currently )?(?:started|underway) (?:on )?(?:this|it)\b",
+    # PR preparation / existing PR
+    r"\bi(?:'ve| have) (?:already )?(?:got|opened|created) (?:a |the |my )?(?:draft )?(?:pr|pull request)\b",
+    # Requests to take ownership
     r"\b(?:please )?assign (?:me|this (?:issue )?to me)\b",
     r"^/assign(?:-me| +@?me)?[.!]?$",
+    # Maintainer-approved contributions
+    r"\bmaintainer (?:has )?approved (?:my|this|the) (?:contribution|work|pr|pull request|implementation)\b",
+    r"\b(?:got|received|have) (?:the )?(?:maintainer'?s?|owner'?s?) (?:approval|go[- ]ahead|greenlight)\b",
 )
 
 INTENT_CLAIM_PATTERNS = _patterns(
@@ -46,6 +57,9 @@ INTENT_CLAIM_PATTERNS = _patterns(
     r"\bi(?:'ve| have| already have) (?:already )?(?:got )?a (?:working )?(?:fix|patch)(?=[.!?,;:]|$)",
     r"\bi(?:'ve| have)? (?:already )?(?:opened|submitted|sent|raised) (?:a|the|my) (?:pr|pull request|patch) for this\b",
     r"\bi (?:can|could|would like to) (?:add|write|implement) (?:the |some )?(?:regression |unit )?tests\b",
+    # PR preparation
+    r"\bi(?:'m| am) (?:drafting|preparing|writing|putting together) (?:a |the |my )?(?:draft )?(?:pr|pull request|patch)\b",
+    r"\bi(?:'ll| will| plan to| intend to) (?:open|submit|send|raise) (?:a |the |my )?(?:draft )?(?:pr|pull request)\b",
 )
 
 MAINTAINER_HOLD_PATTERNS = _patterns(
@@ -76,7 +90,9 @@ _WITHDRAW = re.compile(
     r"(?:(?:sorry|unfortunately),? )?(?:"
     r"(?:(?:please|you can) )?unassign me(?: from this(?: issue)?)?|/unassign(?:-me| @?me)?|"
     r"i (?:withdraw|retract) (?:my |the )?(?:claim|offer|request)|"
-    r"i(?:'m| am) (?:no longer working on (?:this|it)|stepping (?:back|away)|dropping (?:this|it))|"
+    r"i(?:'m| am) (?:withdrawing|retracting) (?:my |the )?(?:claim|offer|request)|"
+    r"i(?:'m| am) (?:no longer working on (?:this|it)|stepping (?:back|away)|dropping (?:this|it)|"
+    r"withdrawing(?: from (?:this|it|the issue))?)|"
     r"i (?:have to|need to) step (?:back|away)|"
     r"i(?:'ve| have) stopped working on (?:this|it)|"
     r"i (?:can'?t|cannot|won't|will not|can no longer|won't be able to) (?:continue |keep )?"
@@ -93,6 +109,11 @@ _RELEASE = re.compile(
 _CONDITIONAL = re.compile(r"\b(?:if|unless|assuming|provided|pending|maybe|perhaps|until|once|temporarily|for now)\b", re.I)
 _NEGATED = re.compile(
     r"\b(?:do not|don'?t|not|never|no longer|no need to|without|thanks for|thank you for)\s+(?:please\s+)?$",
+    re.I,
+)
+_HISTORICAL = re.compile(
+    r"\b(?:last\s+(?:year|month|week)|yesterday|previously|earlier|"
+    r"back\s+in\s+\d{4}|in\s+the\s+past|formerly|used\s+to)\b",
     re.I,
 )
 _TEMPLATE = re.compile(r"^\s*(?:>|[-*+]\s*\[ \])")
@@ -145,20 +166,29 @@ def statements(text: str, maintainer: bool) -> Iterator[tuple[str, str]]:
             active = _match(ACTIVE_CLAIM_PATTERNS, sentence)
             claim = active or _match(INTENT_CLAIM_PATTERNS, sentence)
             conditional = _CONDITIONAL.search(sentence)
+            historical = _HISTORICAL.search(sentence)
             if claim:
-                committed = active and active.lower().startswith(("i'll", "i will", "i'm", "i am", "i've", "i have"))
-                if maintainer and committed and not conditional and not sentence.endswith("?"):
-                    yield "maintainer_working", f"Maintainer reports work: {claim}."
+                if historical:
+                    # Past-tense references to earlier work are not current claims.
+                    yield "historical_claim", f"A contributor referenced earlier work: {claim}."
+                elif conditional:
+                    # Offers subject to a condition are not firm commitments.
+                    yield (
+                        "conditional_interest",
+                        f"A contributor offered to help subject to conditions: {claim}.",
+                    )
                 else:
-                    if "assign" in claim.lower():
-                        reason = "A contributor requested assignment."
+                    committed = active and active.lower().startswith(
+                        ("i'll", "i will", "i'm", "i am", "i've", "i have")
+                    )
+                    if maintainer and committed and not sentence.endswith("?"):
+                        yield "maintainer_working", f"Maintainer reports work: {claim}."
+                    elif "assign" in claim.lower():
+                        yield "ownership_claim", "A contributor requested assignment."
                     elif re.search(r"\b(?:prepared|ready|locally|written)\b", claim, re.I):
-                        reason = "A contributor described a prepared change."
-                    elif conditional:
-                        reason = "A contributor offered to help subject to approval or other conditions."
+                        yield "ownership_claim", "A contributor described a prepared change."
                     else:
-                        reason = "A contributor expressed interest or reported work in progress."
-                    yield "ownership_claim", reason
+                        yield "ownership_claim", "A contributor expressed interest or reported work in progress."
             elif _WITHDRAW.fullmatch(sentence):
                 yield "claim_withdrawn", "The author withdrew an earlier claim."
 
