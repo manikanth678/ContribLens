@@ -116,7 +116,8 @@ def _attribution(pr: dict, issue_number: int, repo_slug: str) -> str | None:
     collector metadata.
     """
     # 1. GitHub-established link (closing reference, timeline, GraphQL).
-    if pr.get("linked_issue") == issue_number:
+    if (pr.get("linked_issue") == issue_number
+            or pr.get("relationship") == "verified_link"):
         return "verified_link"
 
     pr_slug = pr.get("repository") or _repo_slug_from_url(pr.get("html_url", ""))
