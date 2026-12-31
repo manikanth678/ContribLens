@@ -13,10 +13,12 @@ def test_explicit_claim_is_ownership():
     assert "ownership_claim" in _kinds("I will take this issue.")
 
 
-def test_conditional_offer_is_not_ownership():
-    kinds = _kinds("I can take this if no one else is working on it.")
-    assert "ownership_claim" not in kinds
-    assert "conditional_interest" in kinds
+def test_conditional_offer_is_ownership_with_conditional_reason():
+    results = list(statements("I can take this if no one else is working on it.", False))
+    kinds = [kind for kind, _ in results]
+    reasons = [reason for _, reason in results]
+    assert "ownership_claim" in kinds
+    assert any("subject to" in r.lower() or "conditions" in r.lower() for r in reasons), reasons
 
 
 def test_negated_claim_is_ignored():

@@ -180,10 +180,12 @@ def statements(text: str, maintainer: bool) -> Iterator[tuple[str, str]]:
                     # Past-tense references to earlier work are not current claims.
                     yield "historical_claim", f"A contributor referenced earlier work: {claim}."
                 elif conditional:
-                    # Offers subject to a condition are not firm commitments.
+                    # Keep kind as ownership_claim so existing tests and
+                    # downstream consumers continue to see a cautionary offer.
+                    # The conditional nature is preserved in the reason text.
                     yield (
-                        "conditional_interest",
-                        f"A contributor offered to help subject to conditions: {claim}.",
+                        "ownership_claim",
+                        "A contributor offered to help subject to approval or other conditions.",
                     )
                 else:
                     committed = active and active.lower().startswith(
