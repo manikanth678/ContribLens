@@ -89,8 +89,8 @@ MAINTAINER_HOLD_PATTERNS = _patterns(
 _WITHDRAW = re.compile(
     r"(?:(?:sorry|unfortunately),? )?(?:"
     r"(?:(?:please|you can) )?unassign me(?: from this(?: issue)?)?|/unassign(?:-me| @?me)?|"
-    r"i (?:withdraw|retract) (?:my |the )?(?:claim|offer|request)|"
-    r"i(?:'m| am) (?:withdrawing|retracting) (?:my |the )?(?:claim|offer|request)|"
+    r"i (?:withdraw|retract) (?:my |the )?(?:(?:earlier|previous|prior|old|original) )?(?:claim|offer|request)|"
+    r"i(?:'m| am) (?:withdrawing|retracting) (?:my |the )?(?:(?:earlier|previous|prior|old|original) )?(?:claim|offer|request)|"
     r"i(?:'m| am) (?:no longer working on (?:this|it)|stepping (?:back|away)|dropping (?:this|it)|"
     r"withdrawing(?: from (?:this|it|the issue))?)|"
     r"i (?:have to|need to) step (?:back|away)|"
@@ -114,6 +114,14 @@ _NEGATED = re.compile(
 _HISTORICAL = re.compile(
     r"\b(?:last\s+(?:year|month|week)|yesterday|previously|earlier|"
     r"back\s+in\s+\d{4}|in\s+the\s+past|formerly|used\s+to)\b",
+    re.I,
+)
+# Past-tense work verbs. Combined with _HISTORICAL these identify references
+# to earlier work that must not become current ownership claims.
+_HISTORICAL_WORK = re.compile(
+    r"\bi (?:worked on|was working on|had worked on|had been working on|"
+    r"previously worked on|used to work on|tried to fix|attempted to fix|"
+    r"fixed|implemented|submitted)\s+(?:this|it)\b",
     re.I,
 )
 _TEMPLATE = re.compile(r"^\s*(?:>|[-*+]\s*\[ \])")
@@ -191,6 +199,9 @@ def statements(text: str, maintainer: bool) -> Iterator[tuple[str, str]]:
                         yield "ownership_claim", "A contributor expressed interest or reported work in progress."
             elif _WITHDRAW.fullmatch(sentence):
                 yield "claim_withdrawn", "The author withdrew an earlier claim."
+            elif historical and _HISTORICAL_WORK.search(sentence):
+                # Past-tense work statement combined with a historical marker.
+                yield "historical_claim", "A contributor referenced past work, not a current claim."
 
             if maintainer:
                 hold = _match(MAINTAINER_HOLD_PATTERNS, sentence)
