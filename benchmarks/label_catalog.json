@@ -1,0 +1,1697 @@
+[
+  {
+    "url": "https://github.com/microsoft/TypeScript/issues/66108",
+    "expected_status": "green",
+    "scenario": "green_clean_open_unassigned",
+    "notes": "Open, unassigned, no visible active competing PR. Declaration emit quoted enum names; no comments, claims or PR badges. Requires complete authenticated evidence and independent recheck before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "opened_at": "2026-12-29",
+    "verification_status": "provisional_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/microsoft/TypeScript/issues/66108"
+    ],
+    "repo": "microsoft/TypeScript",
+    "case_id": "GRN01",
+    "split": "holdout",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/microsoft/TypeScript/issues/66102",
+    "expected_status": "green",
+    "scenario": "green_clean_open_unassigned",
+    "notes": "Open, unassigned, no visible active competing PR. Declaration-map document highlights; no comments, claims or PR badges. Requires complete authenticated evidence and independent recheck before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "opened_at": "2026-12-28",
+    "verification_status": "provisional_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/microsoft/TypeScript/issues/66102"
+    ],
+    "repo": "microsoft/TypeScript",
+    "case_id": "GRN02",
+    "split": "holdout",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/microsoft/TypeScript/issues/66100",
+    "expected_status": "green",
+    "scenario": "green_clean_open_unassigned",
+    "notes": "Open, unassigned, no visible active competing PR. Declaration emit panic; no comments, claims or PR badges. Requires complete authenticated evidence and independent recheck before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "opened_at": "2026-12-28",
+    "verification_status": "provisional_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/microsoft/TypeScript/issues/66100"
+    ],
+    "repo": "microsoft/TypeScript",
+    "case_id": "GRN03",
+    "split": "holdout",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/microsoft/TypeScript/issues/66107",
+    "expected_status": "green",
+    "scenario": "green_related_reference_not_competing_pr",
+    "notes": "Open, unassigned, no visible active competing PR. Related issue #66079, not a visible active competing PR; no claims observed. Requires complete authenticated evidence and independent recheck before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "opened_at": "2026-12-29",
+    "verification_status": "provisional_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/microsoft/TypeScript/issues/66107"
+    ],
+    "repo": "microsoft/TypeScript",
+    "case_id": "GRN04",
+    "split": "holdout",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/microsoft/TypeScript/issues/66106",
+    "expected_status": "green",
+    "scenario": "green_related_reference_not_competing_pr",
+    "notes": "Open, unassigned, no visible active competing PR. Historical closed related issue #64953; no current claim or PR observed. Requires complete authenticated evidence and independent recheck before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "opened_at": "2026-12-29",
+    "verification_status": "provisional_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/microsoft/TypeScript/issues/66106"
+    ],
+    "repo": "microsoft/TypeScript",
+    "case_id": "GRN05",
+    "split": "holdout",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/nodejs/node/issues/68640",
+    "expected_status": "green",
+    "scenario": "green_related_reference_not_competing_pr",
+    "notes": "Open, unassigned, no visible active competing PR. Worker allocation error; related historical #62870, no comments or active competing PR. Requires complete authenticated evidence and independent recheck before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "opened_at": "2026-12-27",
+    "verification_status": "provisional_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/nodejs/node/issues/68640"
+    ],
+    "repo": "nodejs/node",
+    "case_id": "GRN06",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/nodejs/node/issues/68610",
+    "expected_status": "green",
+    "scenario": "green_clean_open_unassigned",
+    "notes": "Open, unassigned, no visible active competing PR. TLS-PSK client connection; no comments, claims or PR badges. Requires complete authenticated evidence and independent recheck before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "opened_at": "2026-12-26",
+    "verification_status": "provisional_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/nodejs/node/issues/68610"
+    ],
+    "repo": "nodejs/node",
+    "case_id": "GRN07",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/nodejs/node/issues/68606",
+    "expected_status": "green",
+    "scenario": "green_related_reference_not_competing_pr",
+    "notes": "Open, unassigned, no visible active competing PR. Module syntax detection; Jest background issue #16776, no competing Node PR/claim. Requires complete authenticated evidence and independent recheck before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "opened_at": "2026-12-26",
+    "verification_status": "provisional_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/nodejs/node/issues/68606"
+    ],
+    "repo": "nodejs/node",
+    "case_id": "GRN08",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/nodejs/node/issues/68575",
+    "expected_status": "green",
+    "scenario": "green_clean_open_unassigned",
+    "notes": "Open, unassigned, no visible active competing PR. Loop runtime regression; no comments, claims or PR badges. Requires complete authenticated evidence and independent recheck before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "opened_at": "2026-12-24",
+    "verification_status": "provisional_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/nodejs/node/issues/68575"
+    ],
+    "repo": "nodejs/node",
+    "case_id": "GRN09",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/rust-lang/rust/issues/168316",
+    "expected_status": "green",
+    "scenario": "green_clean_open_unassigned",
+    "notes": "Open, unassigned, no visible active competing PR. Derived Clone optimization; no comments, claims or PR badge. Requires complete authenticated evidence and independent recheck before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "opened_at": "2026-12-28",
+    "verification_status": "provisional_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/rust-lang/rust/issues/168316"
+    ],
+    "repo": "rust-lang/rust",
+    "case_id": "GRN10",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/rust-lang/rust/issues/168306",
+    "expected_status": "green",
+    "scenario": "green_related_reference_not_competing_pr",
+    "notes": "Open, unassigned, no visible active competing PR. Linker warnings; historical tracking issue #136113 referenced, no current claim or PR. Requires complete authenticated evidence and independent recheck before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "opened_at": "2026-12-28",
+    "verification_status": "provisional_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/rust-lang/rust/issues/168306"
+    ],
+    "repo": "rust-lang/rust",
+    "case_id": "GRN11",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/rust-lang/rust/issues/168289",
+    "expected_status": "green",
+    "scenario": "green_related_reference_not_competing_pr",
+    "notes": "Open, unassigned, no visible active competing PR. SIMD performance; historical stdarch #1584 discussed, no active competing PR or claim. Requires complete authenticated evidence and independent recheck before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "opened_at": "2026-12-28",
+    "verification_status": "provisional_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/rust-lang/rust/issues/168289"
+    ],
+    "repo": "rust-lang/rust",
+    "case_id": "GRN12",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/rust-lang/rust/issues/168318",
+    "expected_status": "green",
+    "scenario": "green_benign_comments",
+    "notes": "Open, unassigned, no visible active competing PR. Benign reproduction exchange; no explicit claim; related to #168316; keep same split. Requires complete authenticated evidence and independent recheck before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "opened_at": "2026-12-28",
+    "verification_status": "provisional_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/rust-lang/rust/issues/168318"
+    ],
+    "repo": "rust-lang/rust",
+    "case_id": "GRN13",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/pydantic/pydantic/issues/14700",
+    "expected_status": "green",
+    "scenario": "green_related_reference_not_competing_pr",
+    "notes": "Open, unassigned, no visible active competing PR. Validation overrides; contextual #6802/#13592, no current claim or PR. Requires complete authenticated evidence and independent recheck before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "opened_at": "2026-12-27",
+    "verification_status": "provisional_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/pydantic/pydantic/issues/14700"
+    ],
+    "repo": "pydantic/pydantic",
+    "case_id": "GRN14",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/home-assistant/core/issues/200279",
+    "expected_status": "green",
+    "scenario": "green_related_reference_not_competing_pr",
+    "notes": "Open, unassigned, no visible active competing PR. ZHA initialization; related zigpy/bellows #724; no comments or claim. Requires complete authenticated evidence and independent recheck before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "opened_at": "2026-12-29",
+    "verification_status": "provisional_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/home-assistant/core/issues/200279"
+    ],
+    "repo": "home-assistant/core",
+    "case_id": "GRN15",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/home-assistant/core/issues/200236",
+    "expected_status": "green",
+    "scenario": "green_benign_comments",
+    "notes": "Open, unassigned, no visible active competing PR. Two standard bot comments, no human claim or assigned code owner. Requires complete authenticated evidence and independent recheck before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "opened_at": "2026-12-29",
+    "verification_status": "provisional_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/home-assistant/core/issues/200236"
+    ],
+    "repo": "home-assistant/core",
+    "case_id": "GRN16",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/pandas-dev/pandas/issues/73366",
+    "expected_status": "green",
+    "scenario": "green_related_reference_not_competing_pr",
+    "notes": "Open, unassigned, no visible active competing PR. Reporter requests fix but no implementation claim; historical related issues; Needs Triage label must be considered under current policy. Requires complete authenticated evidence and independent recheck before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "opened_at": "2026-12-29",
+    "verification_status": "provisional_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/pandas-dev/pandas/issues/73366"
+    ],
+    "repo": "pandas-dev/pandas",
+    "case_id": "GRN17",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/matplotlib/matplotlib/issues/32874",
+    "expected_status": "green",
+    "scenario": "green_related_reference_not_competing_pr",
+    "notes": "Open, unassigned, no visible active competing PR. Logit autoscaling bug; historical related issues; no claim or current PR. Requires complete authenticated evidence and independent recheck before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "opened_at": "2026-12-28",
+    "verification_status": "provisional_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/matplotlib/matplotlib/issues/32874"
+    ],
+    "repo": "matplotlib/matplotlib",
+    "case_id": "GRN18",
+    "split": "holdout",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/denoland/deno/issues/37425",
+    "expected_status": "green",
+    "scenario": "green_clean_open_unassigned",
+    "notes": "Open, unassigned, no visible active competing PR. Semver parsing panic; no comments, claims or PR badge. Requires complete authenticated evidence and independent recheck before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "opened_at": "2026-12-23",
+    "verification_status": "provisional_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/denoland/deno/issues/37425"
+    ],
+    "repo": "denoland/deno",
+    "case_id": "GRN19",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/denoland/deno/issues/37421",
+    "expected_status": "green",
+    "scenario": "green_related_reference_not_competing_pr",
+    "notes": "Open, unassigned, no visible active competing PR. macOS window behavior; older related #35635, no current claim or PR. Requires complete authenticated evidence and independent recheck before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "opened_at": "2026-12-23",
+    "verification_status": "provisional_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/denoland/deno/issues/37421"
+    ],
+    "repo": "denoland/deno",
+    "case_id": "GRN20",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/neovim/neovim/issues/43518",
+    "expected_status": "green",
+    "scenario": "green_related_reference_not_competing_pr",
+    "notes": "Open, unassigned, no visible active competing PR. Extmark ID reuse, related #43502, no claim or PR observed. Requires complete authenticated evidence and independent recheck before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "opened_at": "2026-12-28",
+    "verification_status": "provisional_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/neovim/neovim/issues/43518"
+    ],
+    "repo": "neovim/neovim",
+    "case_id": "GRN21",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/neovim/neovim/issues/43508",
+    "expected_status": "green",
+    "scenario": "green_clean_open_unassigned",
+    "notes": "Open, unassigned, no visible active competing PR. Multicursor mapping; no comments, claims or PR badges. Requires complete authenticated evidence and independent recheck before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "opened_at": "2026-12-27",
+    "verification_status": "provisional_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/neovim/neovim/issues/43508"
+    ],
+    "repo": "neovim/neovim",
+    "case_id": "GRN22",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/neovim/neovim/issues/43452",
+    "expected_status": "green",
+    "scenario": "green_benign_comments",
+    "notes": "Open, unassigned, no visible active competing PR. Benign technical comment on options and test considerations, no ownership claim observed. Requires complete authenticated evidence and independent recheck before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "opened_at": "2026-12-24",
+    "verification_status": "provisional_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/neovim/neovim/issues/43452"
+    ],
+    "repo": "neovim/neovim",
+    "case_id": "GRN23",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/astral-sh/ruff/issues/32351",
+    "expected_status": "green",
+    "scenario": "green_related_reference_not_competing_pr",
+    "notes": "Open, unassigned, no visible active competing PR. Formatter/linter compatibility; earlier discussions about related config, no current claim or PR. Requires complete authenticated evidence and independent recheck before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "opened_at": "2026-12-29",
+    "verification_status": "provisional_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/astral-sh/ruff/issues/32351"
+    ],
+    "repo": "astral-sh/ruff",
+    "case_id": "GRN24",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/astral-sh/uv/issues/24235",
+    "expected_status": "green",
+    "scenario": "green_related_reference_not_competing_pr",
+    "notes": "Open, unassigned, no visible active competing PR. Numba resolution; contextual #11981/#12060, no current claim or PR. Requires complete authenticated evidence and independent recheck before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "opened_at": "2026-12-29",
+    "verification_status": "provisional_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/astral-sh/uv/issues/24235"
+    ],
+    "repo": "astral-sh/uv",
+    "case_id": "GRN25",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/Project-MONAI/MONAI/issues/9422",
+    "expected_status": "yellow",
+    "scenario": "competing_contributor_intent",
+    "notes": "Dec 28 reporter intended to make AttentionUnet PR after design guidance; another volunteer deferred Dec 29. No higher-priority blocker visible in public pages; recheck authenticated complete evidence.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/Project-MONAI/MONAI/issues/9422"
+    ],
+    "repo": "Project-MONAI/MONAI",
+    "case_id": "YLW01",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/react/react-native/issues/60653",
+    "expected_status": "yellow",
+    "scenario": "claim_coordination",
+    "notes": "Dec 9 claim, Dec 28 follow-up asks earlier claimant before submitting. No higher-priority blocker visible in public pages; recheck authenticated complete evidence.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/react/react-native/issues/60653"
+    ],
+    "repo": "react/react-native",
+    "case_id": "YLW02",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/JabRef/jabref/issues/18107",
+    "expected_status": "yellow",
+    "scenario": "maintainer_design_clarification",
+    "notes": "Member requested UI design Dec 14; assignment request declined by triage bot Dec 15. No higher-priority blocker visible in public pages; recheck authenticated complete evidence.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/JabRef/jabref/issues/18107"
+    ],
+    "repo": "JabRef/jabref",
+    "case_id": "YLW03",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/ML4SCI/DeepLense-AI-Scientist/issues/953",
+    "expected_status": "yellow",
+    "scenario": "maintainer_hold_and_ordered_claim",
+    "notes": "Collaborator explicitly deferred action until SR review; first claimant queued. No higher-priority blocker visible in public pages; recheck authenticated complete evidence.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/ML4SCI/DeepLense-AI-Scientist/issues/953"
+    ],
+    "repo": "ML4SCI/DeepLense-AI-Scientist",
+    "case_id": "YLW04",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/ML4SCI/DeepLense-AI-Scientist/issues/952",
+    "expected_status": "yellow",
+    "scenario": "maintainer_hold_multiple_claims",
+    "notes": "Collaborator deferred until SR review and ordered two claimants. No higher-priority blocker visible in public pages; recheck authenticated complete evidence.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/ML4SCI/DeepLense-AI-Scientist/issues/952"
+    ],
+    "repo": "ML4SCI/DeepLense-AI-Scientist",
+    "case_id": "YLW05",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/mikomiel/vikunja-agent-mcp/issues/86",
+    "expected_status": "yellow",
+    "scenario": "contributor_intent",
+    "notes": "Dec 26 contributor expressed intent to implement focused test. No higher-priority blocker visible in public pages; recheck authenticated complete evidence.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/mikomiel/vikunja-agent-mcp/issues/86"
+    ],
+    "repo": "mikomiel/vikunja-agent-mcp",
+    "case_id": "YLW06",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/prometheus/prometheus/issues/21035",
+    "expected_status": "yellow",
+    "scenario": "contributor_intent",
+    "notes": "Dec 26 contributor offered to fix race condition. No higher-priority blocker visible in public pages; recheck authenticated complete evidence.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/prometheus/prometheus/issues/21035"
+    ],
+    "repo": "prometheus/prometheus",
+    "case_id": "YLW07",
+    "split": "holdout",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/immich-app/immich/issues/34425",
+    "expected_status": "yellow",
+    "scenario": "contributor_intent",
+    "notes": "Dec 26 contributor offered mobile filenames work. No higher-priority blocker visible in public pages; recheck authenticated complete evidence.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/immich-app/immich/issues/34425"
+    ],
+    "repo": "immich-app/immich",
+    "case_id": "YLW08",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/webforj/webforj/issues/1837",
+    "expected_status": "yellow",
+    "scenario": "assignment_requested_not_granted",
+    "notes": "Dec 4 volunteer requests assignment; no confirmed assignment visible. No higher-priority blocker visible in public pages; recheck authenticated complete evidence.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/webforj/webforj/issues/1837"
+    ],
+    "repo": "webforj/webforj",
+    "case_id": "YLW09",
+    "split": "holdout",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/webforj/webforj/issues/1840",
+    "expected_status": "yellow",
+    "scenario": "assignment_requested_not_granted",
+    "notes": "Dec 4 volunteer requests assignment; no confirmed assignment visible. No higher-priority blocker visible in public pages; recheck authenticated complete evidence.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/webforj/webforj/issues/1840"
+    ],
+    "repo": "webforj/webforj",
+    "case_id": "YLW10",
+    "split": "holdout",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/langchain-ai/langchain/issues/42458",
+    "expected_status": "yellow",
+    "scenario": "multiple_claims_local_fix",
+    "notes": "Reporter intent Dec 13; another contributor reported local fix and asked for assignment Dec 17. No higher-priority blocker visible in public pages; recheck authenticated complete evidence.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/langchain-ai/langchain/issues/42458"
+    ],
+    "repo": "langchain-ai/langchain",
+    "case_id": "YLW11",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/Ray-lea/Argus/issues/537",
+    "expected_status": "yellow",
+    "scenario": "maintainer_hold",
+    "notes": "Owner says hold off on monitor-only subcomponent PR; other part evaluation only. No higher-priority blocker visible in public pages; recheck authenticated complete evidence.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/Ray-lea/Argus/issues/537"
+    ],
+    "repo": "Ray-lea/Argus",
+    "case_id": "YLW12",
+    "split": "holdout",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/pytest-dev/pytest/issues/15687",
+    "expected_status": "yellow",
+    "scenario": "maintainer_clarification",
+    "notes": "Member asks for use-case detail; needs-information label remains. No higher-priority blocker visible in public pages; recheck authenticated complete evidence.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/pytest-dev/pytest/issues/15687"
+    ],
+    "repo": "pytest-dev/pytest",
+    "case_id": "YLW13",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/pytest-dev/pytest/issues/15833",
+    "expected_status": "yellow",
+    "scenario": "issue_body_intent_no_comment",
+    "notes": "Reporter explicitly offers fix in issue body; no comments. No higher-priority blocker visible in public pages; recheck authenticated complete evidence.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/pytest-dev/pytest/issues/15833"
+    ],
+    "repo": "pytest-dev/pytest",
+    "case_id": "YLW14",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/google/langextract/issues/732",
+    "expected_status": "yellow",
+    "scenario": "issue_body_fix_ready_no_comment",
+    "notes": "Reporter has symlink change ready and asks whether PR welcome in body. No higher-priority blocker visible in public pages; recheck authenticated complete evidence.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/google/langextract/issues/732"
+    ],
+    "repo": "google/langextract",
+    "case_id": "YLW15",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/sphinx-doc/sphinx/issues/11694",
+    "expected_status": "yellow",
+    "scenario": "old_maintainer_design_clarification",
+    "notes": "Member asks about syntax and preferred design; old evidence; check priority versus stale. No higher-priority blocker visible in public pages; recheck authenticated complete evidence.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/sphinx-doc/sphinx/issues/11694"
+    ],
+    "repo": "sphinx-doc/sphinx",
+    "case_id": "YLW16",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/OWASP/Nest/issues/5716",
+    "expected_status": "yellow",
+    "scenario": "closed_unmerged_pr_and_ownership",
+    "notes": "Contributor seeks assignment; PRs #5807 and #5808 closed unmerged; no live replacement visible. No higher-priority blocker visible in public pages; recheck authenticated complete evidence.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/OWASP/Nest/issues/5716",
+      "https://github.com/OWASP/Nest/pull/5807",
+      "https://github.com/OWASP/Nest/pull/5808"
+    ],
+    "repo": "OWASP/Nest",
+    "case_id": "YLW17",
+    "split": "holdout",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/ray-project/ray/issues/66928",
+    "expected_status": "yellow",
+    "scenario": "multiple_claims_conflicting_project_status",
+    "notes": "Oct volunteer, Nov competing claim, Dec 21 coordination; project In progress despite unassigned. No higher-priority blocker visible in public pages; recheck authenticated complete evidence.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/ray-project/ray/issues/66928"
+    ],
+    "repo": "ray-project/ray",
+    "case_id": "YLW18",
+    "split": "holdout",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/fossasia/eventyay/issues/8494",
+    "expected_status": "yellow",
+    "scenario": "multiple_claims_verification_required",
+    "notes": "Reporter and contributor wish to work after confirmation; not-verified label. No higher-priority blocker visible in public pages; recheck authenticated complete evidence.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/fossasia/eventyay/issues/8494"
+    ],
+    "repo": "fossasia/eventyay",
+    "case_id": "YLW19",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/json-schema-org/website/issues/1725",
+    "expected_status": "yellow",
+    "scenario": "conflicting_labels_maintainer_clarification",
+    "notes": "Accepted/good-first/needs-info labels conflict; member asks for clarification; volunteer awaiting info. No higher-priority blocker visible in public pages; recheck authenticated complete evidence.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/json-schema-org/website/issues/1725"
+    ],
+    "repo": "json-schema-org/website",
+    "case_id": "YLW20",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/microsoft/TypeScript/issues/63380",
+    "expected_status": "yellow",
+    "scenario": "older_ownership_claim_stale_priority",
+    "notes": "Apr 16 contributor asks permission before inference fix; verify stale-vs-Yellow priority. No higher-priority blocker visible in public pages; recheck authenticated complete evidence.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/microsoft/TypeScript/issues/63380"
+    ],
+    "repo": "microsoft/TypeScript",
+    "case_id": "YLW21",
+    "split": "holdout",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/chunxiaoxx/nautilus-compass/issues/72",
+    "expected_status": "yellow",
+    "scenario": "contributor_claim_and_maintainer_scope_approval",
+    "notes": "Chinese README contribution requires scope approval; another contributor expressed intent to work and open a PR Dec 27. Unassigned, no visible linked PR; recheck complete evidence.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/chunxiaoxx/nautilus-compass/issues/72"
+    ],
+    "repo": "chunxiaoxx/nautilus-compass",
+    "case_id": "YLW22",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/expressjs/expressjs.com/issues/2636",
+    "expected_status": "yellow",
+    "scenario": "issue_body_conditional_intent",
+    "notes": "Dec 16 author offers additional E2E tests conditional on approval in body. No higher-priority blocker visible in public pages; recheck authenticated complete evidence.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/expressjs/expressjs.com/issues/2636"
+    ],
+    "repo": "expressjs/expressjs.com",
+    "case_id": "YLW23",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/canonical/charmlint/issues/295",
+    "expected_status": "yellow",
+    "scenario": "closed_unmerged_pr",
+    "notes": "Proposed status rule restoration; PR #98 closed unmerged, no visible replacement. No higher-priority blocker visible in public pages; recheck authenticated complete evidence.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/canonical/charmlint/issues/295",
+      "https://github.com/canonical/charmlint/pull/98"
+    ],
+    "repo": "canonical/charmlint",
+    "case_id": "YLW24",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/desktop/desktop/issues/19828",
+    "expected_status": "yellow",
+    "scenario": "closed_unmerged_pr",
+    "notes": "Open request; corresponding PR #22788 closed unmerged; confirm no active replacement. No higher-priority blocker visible in public pages; recheck authenticated complete evidence.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/desktop/desktop/issues/19828",
+      "https://github.com/desktop/desktop/pull/22788"
+    ],
+    "repo": "desktop/desktop",
+    "case_id": "YLW25",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/google/adk-python/issues/8787",
+    "expected_status": "red",
+    "scenario": "assigned_with_claim_and_closed_unmerged_pr",
+    "notes": "Two assignees; reporter confirmed work; alternative PR #8819 closed unmerged.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/google/adk-python/issues/8787",
+      "https://github.com/google/adk-python/pull/8819"
+    ],
+    "repo": "google/adk-python",
+    "case_id": "RED01",
+    "split": "holdout",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/google/langextract/issues/709",
+    "expected_status": "red",
+    "scenario": "unassigned_open_linked_pr",
+    "notes": "Issue open and unassigned, PR #710 open explicitly fixes issue.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/google/langextract/issues/709",
+      "https://github.com/google/langextract/pull/710"
+    ],
+    "repo": "google/langextract",
+    "case_id": "RED02",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/sphinx-doc/sphinx/issues/12323",
+    "expected_status": "red",
+    "scenario": "good_first_issue_competing_pr",
+    "notes": "Unassigned but PR #14828 open explicitly addresses issue; older alternatives closed.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/sphinx-doc/sphinx/issues/12323",
+      "https://github.com/sphinx-doc/sphinx/pull/14828"
+    ],
+    "repo": "sphinx-doc/sphinx",
+    "case_id": "RED03",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/sphinx-doc/sphinx/issues/9093",
+    "expected_status": "red",
+    "scenario": "open_replacement_pr_after_closed_pr",
+    "notes": "Help-wanted and good-first-issue labels; replacement PR #14635 open, #14634 closed.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/sphinx-doc/sphinx/issues/9093",
+      "https://github.com/sphinx-doc/sphinx/pull/14635",
+      "https://github.com/sphinx-doc/sphinx/pull/14634"
+    ],
+    "repo": "sphinx-doc/sphinx",
+    "case_id": "RED04",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/microsoft/vscode/issues/354929",
+    "expected_status": "red",
+    "scenario": "closed_resolved_merged_pr",
+    "notes": "Closed as completed Dec 27 via merged PR #354930.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/microsoft/vscode/issues/354929",
+      "https://github.com/microsoft/vscode/pull/354930"
+    ],
+    "repo": "microsoft/vscode",
+    "case_id": "RED05",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/microsoft/vscode/issues/355083",
+    "expected_status": "red",
+    "scenario": "assigned_open_issue",
+    "notes": "GitHub Actions assigned issue Dec 29; Todo. Assignment is sufficient.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/microsoft/vscode/issues/355083"
+    ],
+    "repo": "microsoft/vscode",
+    "case_id": "RED06",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/httpie/cli/issues/1177",
+    "expected_status": "red",
+    "scenario": "closed_issue",
+    "notes": "Closed completed Jan 14, 2022.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/httpie/cli/issues/1177"
+    ],
+    "repo": "httpie/cli",
+    "case_id": "RED07",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/google/adk-python/issues/9036",
+    "expected_status": "red",
+    "scenario": "assigned_beats_claim",
+    "notes": "Assigned; another contributor requested permission Dec 28.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/google/adk-python/issues/9036"
+    ],
+    "repo": "google/adk-python",
+    "case_id": "RED08",
+    "split": "holdout",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/pytest-dev/pytest/issues/15818",
+    "expected_status": "red",
+    "scenario": "open_linked_pr",
+    "notes": "Unassigned; open PR #15819 explicitly closes issue.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/pytest-dev/pytest/issues/15818",
+      "https://github.com/pytest-dev/pytest/pull/15819"
+    ],
+    "repo": "pytest-dev/pytest",
+    "case_id": "RED09",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/google/langextract/issues/742",
+    "expected_status": "red",
+    "scenario": "open_linked_pr",
+    "notes": "Unassigned; PR #743 open explicitly fixes issue.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/google/langextract/issues/742",
+      "https://github.com/google/langextract/pull/743"
+    ],
+    "repo": "google/langextract",
+    "case_id": "RED10",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/google/adk-python/issues/5194",
+    "expected_status": "red",
+    "scenario": "closed_beats_clarification",
+    "notes": "Closed despite clarification label; collaborator says fixed in v1.19.0.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/google/adk-python/issues/5194"
+    ],
+    "repo": "google/adk-python",
+    "case_id": "RED11",
+    "split": "holdout",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/pytest-dev/pytest/issues/15823",
+    "expected_status": "red",
+    "scenario": "open_linked_pr",
+    "notes": "Filed Dec 29; PR #15826 open with explicit closing reference.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/pytest-dev/pytest/issues/15823",
+      "https://github.com/pytest-dev/pytest/pull/15826"
+    ],
+    "repo": "pytest-dev/pytest",
+    "case_id": "RED12",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/pytest-dev/pytest/issues/15763",
+    "expected_status": "red",
+    "scenario": "multiple_competing_open_prs",
+    "notes": "Unassigned, two open PRs explicitly reference same issue.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/pytest-dev/pytest/issues/15763",
+      "https://github.com/pytest-dev/pytest/pull/15770",
+      "https://github.com/pytest-dev/pytest/pull/15766"
+    ],
+    "repo": "pytest-dev/pytest",
+    "case_id": "RED13",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/pytest-dev/pytest/issues/15767",
+    "expected_status": "red",
+    "scenario": "open_linked_pr",
+    "notes": "PR #15769 open explicitly closes issue.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/pytest-dev/pytest/issues/15767",
+      "https://github.com/pytest-dev/pytest/pull/15769"
+    ],
+    "repo": "pytest-dev/pytest",
+    "case_id": "RED14",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/google/langextract/issues/733",
+    "expected_status": "red",
+    "scenario": "changed_claim_to_open_pr",
+    "notes": "Earlier Yellow observation superseded: PR #746 now open; verified issue and PR.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/google/langextract/issues/733",
+      "https://github.com/google/langextract/pull/746"
+    ],
+    "repo": "google/langextract",
+    "case_id": "RED15",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/pytest-dev/pytest/issues/15815",
+    "expected_status": "red",
+    "scenario": "changed_claim_to_open_pr",
+    "notes": "Earlier Yellow observation superseded: PR #15824 now open and matching.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/pytest-dev/pytest/issues/15815",
+      "https://github.com/pytest-dev/pytest/pull/15824"
+    ],
+    "repo": "pytest-dev/pytest",
+    "case_id": "RED16",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/psf/black/issues/5987",
+    "expected_status": "red",
+    "scenario": "open_linked_pr",
+    "notes": "Unassigned, open PR #5989 explicitly fixes issue.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/psf/black/issues/5987",
+      "https://github.com/psf/black/pull/5989"
+    ],
+    "repo": "psf/black",
+    "case_id": "RED17",
+    "split": "holdout",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/pypa/packaging/issues/1467",
+    "expected_status": "red",
+    "scenario": "open_linked_pr",
+    "notes": "In review, unassigned; PR #1470 open explicitly fixes issue.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/pypa/packaging/issues/1467",
+      "https://github.com/pypa/packaging/pull/1470"
+    ],
+    "repo": "pypa/packaging",
+    "case_id": "RED18",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/google/adk-python/issues/9042",
+    "expected_status": "red",
+    "scenario": "assigned_and_open_pr",
+    "notes": "Assigned and PR #9043 open explicitly closes issue.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/google/adk-python/issues/9042",
+      "https://github.com/google/adk-python/pull/9043"
+    ],
+    "repo": "google/adk-python",
+    "case_id": "RED19",
+    "split": "holdout",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/kestra-io/kestra/issues/20243",
+    "expected_status": "red",
+    "scenario": "closed_not_planned_beats_claims",
+    "notes": "Closed as not planned despite claims; member says maintenance only core team.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/kestra-io/kestra/issues/20243"
+    ],
+    "repo": "kestra-io/kestra",
+    "case_id": "RED20",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/neovim/neovim/issues/43320",
+    "expected_status": "red",
+    "scenario": "closed_not_planned_redirect",
+    "notes": "Member closed original issue Dec 21 and moved actionable timeout scope to #43391.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/neovim/neovim/issues/43320"
+    ],
+    "repo": "neovim/neovim",
+    "case_id": "RED21",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/Wynntils/Wynntils/issues/3854",
+    "expected_status": "red",
+    "scenario": "closed_help_wanted_and_member_work",
+    "notes": "Closed despite help-wanted label; member reported work and author confirmed done.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/Wynntils/Wynntils/issues/3854"
+    ],
+    "repo": "Wynntils/Wynntils",
+    "case_id": "RED22",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/microsoft/vscode/issues/355084",
+    "expected_status": "red",
+    "scenario": "assigned_open_issue",
+    "notes": "GitHub Actions assigned Dec 29; Todo.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/microsoft/vscode/issues/355084"
+    ],
+    "repo": "microsoft/vscode",
+    "case_id": "RED23",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/google/adk-python/issues/9040",
+    "expected_status": "red",
+    "scenario": "assigned_and_open_pr_beats_claim",
+    "notes": "Assigned; author says fix up in PR #9041, verified open.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/google/adk-python/issues/9040",
+      "https://github.com/google/adk-python/pull/9041"
+    ],
+    "repo": "google/adk-python",
+    "case_id": "RED24",
+    "split": "holdout",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/meshery/meshery/issues/25591",
+    "expected_status": "red",
+    "scenario": "assigned_beats_help_wanted_maintainer_hold",
+    "notes": "Assigned; member reiterated assignment, told others hold off; active work confirmed despite labels.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "verification_status": "public_evidence_checked_recheck_before_scoring",
+    "evidence_urls": [
+      "https://github.com/meshery/meshery/issues/25591"
+    ],
+    "repo": "meshery/meshery",
+    "case_id": "RED25",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/sphinx-doc/sphinx/issues/2829",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2022-05-23T03:58:10Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "issue_updated_at": "2022-05-23T03:58:10Z",
+    "verification_status": "api_metadata_and_public_page_checked_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/sphinx-doc/sphinx/issues/2829",
+      "https://api.github.com/search/issues?q=repo%3Asphinx-doc%2Fsphinx+is%3Aissue+is%3Aopen+no%3Aassignee+comments%3A0+updated%3A%3C2026-09-29+-linked%3Apr&per_page=35&sort=updated&order=asc"
+    ],
+    "repo": "sphinx-doc/sphinx",
+    "case_id": "GRY01",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/sphinx-doc/sphinx/issues/3333",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2022-09-29T14:57:41Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "issue_updated_at": "2022-09-29T14:57:41Z",
+    "verification_status": "api_metadata_and_public_page_checked_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/sphinx-doc/sphinx/issues/3333",
+      "https://api.github.com/search/issues?q=repo%3Asphinx-doc%2Fsphinx+is%3Aissue+is%3Aopen+no%3Aassignee+comments%3A0+updated%3A%3C2026-09-29+-linked%3Apr&per_page=35&sort=updated&order=asc"
+    ],
+    "repo": "sphinx-doc/sphinx",
+    "case_id": "GRY02",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/sphinx-doc/sphinx/issues/1645",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2022-09-29T15:49:19Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "issue_updated_at": "2022-09-29T15:49:19Z",
+    "verification_status": "api_metadata_and_public_page_checked_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/sphinx-doc/sphinx/issues/1645",
+      "https://api.github.com/search/issues?q=repo%3Asphinx-doc%2Fsphinx+is%3Aissue+is%3Aopen+no%3Aassignee+comments%3A0+updated%3A%3C2026-09-29+-linked%3Apr&per_page=35&sort=updated&order=asc"
+    ],
+    "repo": "sphinx-doc/sphinx",
+    "case_id": "GRY03",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/sphinx-doc/sphinx/issues/10825",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2022-09-29T15:49:57Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "issue_updated_at": "2022-09-29T15:49:57Z",
+    "verification_status": "api_metadata_and_public_page_checked_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/sphinx-doc/sphinx/issues/10825",
+      "https://api.github.com/search/issues?q=repo%3Asphinx-doc%2Fsphinx+is%3Aissue+is%3Aopen+no%3Aassignee+comments%3A0+updated%3A%3C2026-09-29+-linked%3Apr&per_page=35&sort=updated&order=asc"
+    ],
+    "repo": "sphinx-doc/sphinx",
+    "case_id": "GRY04",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/sphinx-doc/sphinx/issues/10778",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2022-09-29T15:50:15Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "issue_updated_at": "2022-09-29T15:50:15Z",
+    "verification_status": "api_metadata_and_public_page_checked_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/sphinx-doc/sphinx/issues/10778",
+      "https://api.github.com/search/issues?q=repo%3Asphinx-doc%2Fsphinx+is%3Aissue+is%3Aopen+no%3Aassignee+comments%3A0+updated%3A%3C2026-09-29+-linked%3Apr&per_page=35&sort=updated&order=asc"
+    ],
+    "repo": "sphinx-doc/sphinx",
+    "case_id": "GRY05",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/sphinx-doc/sphinx/issues/10694",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2022-09-29T15:50:46Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "issue_updated_at": "2022-09-29T15:50:46Z",
+    "verification_status": "api_metadata_and_public_page_checked_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/sphinx-doc/sphinx/issues/10694",
+      "https://api.github.com/search/issues?q=repo%3Asphinx-doc%2Fsphinx+is%3Aissue+is%3Aopen+no%3Aassignee+comments%3A0+updated%3A%3C2026-09-29+-linked%3Apr&per_page=35&sort=updated&order=asc"
+    ],
+    "repo": "sphinx-doc/sphinx",
+    "case_id": "GRY06",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/sphinx-doc/sphinx/issues/10711",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2022-09-29T15:50:47Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "issue_updated_at": "2022-09-29T15:50:47Z",
+    "verification_status": "api_metadata_and_public_page_checked_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/sphinx-doc/sphinx/issues/10711",
+      "https://api.github.com/search/issues?q=repo%3Asphinx-doc%2Fsphinx+is%3Aissue+is%3Aopen+no%3Aassignee+comments%3A0+updated%3A%3C2026-09-29+-linked%3Apr&per_page=35&sort=updated&order=asc"
+    ],
+    "repo": "sphinx-doc/sphinx",
+    "case_id": "GRY07",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/sphinx-doc/sphinx/issues/10499",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2022-09-29T15:52:22Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "issue_updated_at": "2022-09-29T15:52:22Z",
+    "verification_status": "api_metadata_and_public_page_checked_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/sphinx-doc/sphinx/issues/10499",
+      "https://api.github.com/search/issues?q=repo%3Asphinx-doc%2Fsphinx+is%3Aissue+is%3Aopen+no%3Aassignee+comments%3A0+updated%3A%3C2026-09-29+-linked%3Apr&per_page=35&sort=updated&order=asc"
+    ],
+    "repo": "sphinx-doc/sphinx",
+    "case_id": "GRY08",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/sphinx-doc/sphinx/issues/10380",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2022-09-29T15:52:37Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "issue_updated_at": "2022-09-29T15:52:37Z",
+    "verification_status": "api_metadata_and_public_page_checked_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/sphinx-doc/sphinx/issues/10380",
+      "https://api.github.com/search/issues?q=repo%3Asphinx-doc%2Fsphinx+is%3Aissue+is%3Aopen+no%3Aassignee+comments%3A0+updated%3A%3C2026-09-29+-linked%3Apr&per_page=35&sort=updated&order=asc"
+    ],
+    "repo": "sphinx-doc/sphinx",
+    "case_id": "GRY09",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/pytest-dev/pytest/issues/6674",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2020-02-04T21:04:12Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "issue_updated_at": "2020-02-04T21:04:12Z",
+    "verification_status": "api_metadata_and_public_page_checked_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/pytest-dev/pytest/issues/6674",
+      "https://api.github.com/search/issues?q=repo%3Apytest-dev%2Fpytest+is%3Aissue+is%3Aopen+no%3Aassignee+comments%3A0+updated%3A%3C2026-09-29+-linked%3Apr&per_page=35&sort=updated&order=asc"
+    ],
+    "repo": "pytest-dev/pytest",
+    "case_id": "GRY10",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/pytest-dev/pytest/issues/8773",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2021-07-04T09:50:12Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "issue_updated_at": "2021-07-04T09:50:12Z",
+    "verification_status": "api_metadata_and_public_page_checked_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/pytest-dev/pytest/issues/8773",
+      "https://api.github.com/search/issues?q=repo%3Apytest-dev%2Fpytest+is%3Aissue+is%3Aopen+no%3Aassignee+comments%3A0+updated%3A%3C2026-09-29+-linked%3Apr&per_page=35&sort=updated&order=asc"
+    ],
+    "repo": "pytest-dev/pytest",
+    "case_id": "GRY11",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/pytest-dev/pytest/issues/9215",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2021-10-23T07:39:45Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "issue_updated_at": "2021-10-23T07:39:45Z",
+    "verification_status": "api_metadata_and_public_page_checked_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/pytest-dev/pytest/issues/9215",
+      "https://api.github.com/search/issues?q=repo%3Apytest-dev%2Fpytest+is%3Aissue+is%3Aopen+no%3Aassignee+comments%3A0+updated%3A%3C2026-09-29+-linked%3Apr&per_page=35&sort=updated&order=asc"
+    ],
+    "repo": "pytest-dev/pytest",
+    "case_id": "GRY12",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/pytest-dev/pytest/issues/10266",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2022-09-15T08:39:19Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring. Historical PR #10248 explicitly concerns #10247, not this issue.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "issue_updated_at": "2022-09-15T08:39:19Z",
+    "verification_status": "api_metadata_and_public_page_checked_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/pytest-dev/pytest/issues/10266",
+      "https://api.github.com/search/issues?q=repo%3Apytest-dev%2Fpytest+is%3Aissue+is%3Aopen+no%3Aassignee+comments%3A0+updated%3A%3C2026-09-29+-linked%3Apr&per_page=35&sort=updated&order=asc"
+    ],
+    "repo": "pytest-dev/pytest",
+    "case_id": "GRY13",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/pytest-dev/pytest/issues/10521",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2022-11-22T07:34:35Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "issue_updated_at": "2022-11-22T07:34:35Z",
+    "verification_status": "api_metadata_and_public_page_checked_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/pytest-dev/pytest/issues/10521",
+      "https://api.github.com/search/issues?q=repo%3Apytest-dev%2Fpytest+is%3Aissue+is%3Aopen+no%3Aassignee+comments%3A0+updated%3A%3C2026-09-29+-linked%3Apr&per_page=35&sort=updated&order=asc"
+    ],
+    "repo": "pytest-dev/pytest",
+    "case_id": "GRY14",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/pytest-dev/pytest/issues/10561",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2022-12-23T00:09:33Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "issue_updated_at": "2022-12-23T00:09:33Z",
+    "verification_status": "api_metadata_and_public_page_checked_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/pytest-dev/pytest/issues/10561",
+      "https://api.github.com/search/issues?q=repo%3Apytest-dev%2Fpytest+is%3Aissue+is%3Aopen+no%3Aassignee+comments%3A0+updated%3A%3C2026-09-29+-linked%3Apr&per_page=35&sort=updated&order=asc"
+    ],
+    "repo": "pytest-dev/pytest",
+    "case_id": "GRY15",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/pytest-dev/pytest/issues/11121",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2023-06-20T03:04:18Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "issue_updated_at": "2023-06-20T03:04:18Z",
+    "verification_status": "api_metadata_and_public_page_checked_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/pytest-dev/pytest/issues/11121",
+      "https://api.github.com/search/issues?q=repo%3Apytest-dev%2Fpytest+is%3Aissue+is%3Aopen+no%3Aassignee+comments%3A0+updated%3A%3C2026-09-29+-linked%3Apr&per_page=35&sort=updated&order=asc"
+    ],
+    "repo": "pytest-dev/pytest",
+    "case_id": "GRY16",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/psf/black/issues/1404",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2020-08-05T00:35:53Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "issue_updated_at": "2020-08-05T00:35:53Z",
+    "verification_status": "api_metadata_and_public_page_checked_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/psf/black/issues/1404",
+      "https://api.github.com/search/issues?q=repo%3Apsf%2Fblack+is%3Aissue+is%3Aopen+no%3Aassignee+comments%3A0+updated%3A%3C2026-09-29+-linked%3Apr&per_page=35&sort=updated&order=asc"
+    ],
+    "repo": "psf/black",
+    "case_id": "GRY17",
+    "split": "holdout",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/psf/black/issues/1416",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2020-08-05T00:41:06Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "issue_updated_at": "2020-08-05T00:41:06Z",
+    "verification_status": "api_metadata_and_public_page_checked_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/psf/black/issues/1416",
+      "https://api.github.com/search/issues?q=repo%3Apsf%2Fblack+is%3Aissue+is%3Aopen+no%3Aassignee+comments%3A0+updated%3A%3C2026-09-29+-linked%3Apr&per_page=35&sort=updated&order=asc"
+    ],
+    "repo": "psf/black",
+    "case_id": "GRY18",
+    "split": "holdout",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/psf/black/issues/1603",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2020-08-14T16:52:48Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "issue_updated_at": "2020-08-14T16:52:48Z",
+    "verification_status": "api_metadata_and_public_page_checked_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/psf/black/issues/1603",
+      "https://api.github.com/search/issues?q=repo%3Apsf%2Fblack+is%3Aissue+is%3Aopen+no%3Aassignee+comments%3A0+updated%3A%3C2026-09-29+-linked%3Apr&per_page=35&sort=updated&order=asc"
+    ],
+    "repo": "psf/black",
+    "case_id": "GRY19",
+    "split": "holdout",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/psf/black/issues/1503",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2021-05-30T02:52:34Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "issue_updated_at": "2021-05-30T02:52:34Z",
+    "verification_status": "api_metadata_and_public_page_checked_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/psf/black/issues/1503",
+      "https://api.github.com/search/issues?q=repo%3Apsf%2Fblack+is%3Aissue+is%3Aopen+no%3Aassignee+comments%3A0+updated%3A%3C2026-09-29+-linked%3Apr&per_page=35&sort=updated&order=asc"
+    ],
+    "repo": "psf/black",
+    "case_id": "GRY20",
+    "split": "holdout",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/psf/black/issues/1337",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2021-05-30T03:24:12Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "issue_updated_at": "2021-05-30T03:24:12Z",
+    "verification_status": "api_metadata_and_public_page_checked_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/psf/black/issues/1337",
+      "https://api.github.com/search/issues?q=repo%3Apsf%2Fblack+is%3Aissue+is%3Aopen+no%3Aassignee+comments%3A0+updated%3A%3C2026-09-29+-linked%3Apr&per_page=35&sort=updated&order=asc"
+    ],
+    "repo": "psf/black",
+    "case_id": "GRY21",
+    "split": "holdout",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/psf/black/issues/920",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2021-05-30T03:53:27Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "issue_updated_at": "2021-05-30T03:53:27Z",
+    "verification_status": "api_metadata_and_public_page_checked_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/psf/black/issues/920",
+      "https://api.github.com/search/issues?q=repo%3Apsf%2Fblack+is%3Aissue+is%3Aopen+no%3Aassignee+comments%3A0+updated%3A%3C2026-09-29+-linked%3Apr&per_page=35&sort=updated&order=asc"
+    ],
+    "repo": "psf/black",
+    "case_id": "GRY22",
+    "split": "holdout",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/pypa/packaging/issues/314",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2021-03-24T20:27:58Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring. pip #8419 is related issue context, not direct competing PR.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "issue_updated_at": "2021-03-24T20:27:58Z",
+    "verification_status": "api_metadata_and_public_page_checked_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/pypa/packaging/issues/314",
+      "https://api.github.com/search/issues?q=repo%3Apypa%2Fpackaging+is%3Aissue+is%3Aopen+no%3Aassignee+comments%3A0+updated%3A%3C2026-09-29+-linked%3Apr&per_page=35&sort=updated&order=asc"
+    ],
+    "repo": "pypa/packaging",
+    "case_id": "GRY23",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/pypa/packaging/issues/654",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2023-01-25T23:32:30Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring.",
+    "mode": "live",
+    "observed_at": "2026-12-29",
+    "issue_updated_at": "2023-01-25T23:32:30Z",
+    "verification_status": "api_metadata_and_public_page_checked_authenticated_recheck_required",
+    "evidence_urls": [
+      "https://github.com/pypa/packaging/issues/654",
+      "https://api.github.com/search/issues?q=repo%3Apypa%2Fpackaging+is%3Aissue+is%3Aopen+no%3Aassignee+comments%3A0+updated%3A%3C2026-09-29+-linked%3Apr&per_page=35&sort=updated&order=asc"
+    ],
+    "repo": "pypa/packaging",
+    "case_id": "GRY24",
+    "split": "development",
+    "label_status": "needs_independent_review_before_scoring"
+  },
+  {
+    "url": "https://github.com/httpie/cli/issues/999999",
+    "expected_status": "gray",
+    "scenario": "nonexistent_issue_404",
+    "notes": "Prior live report observed HTTP 404. Recheck before scoring; expected failed envelope.",
+    "mode": "live_negative_control",
+    "observed_at": "2026-12-29",
+    "verification_status": "prior_user_supplied_live_404_report_recheck_required",
+    "evidence_urls": [
+      "https://github.com/httpie/cli/issues/999999"
+    ],
+    "repo": "httpie/cli",
+    "case_id": "GRY25",
+    "split": "development",
+    "label_status": "known_404_control_recheck_before_scoring"
+  }
+]

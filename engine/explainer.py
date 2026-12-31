@@ -10,9 +10,9 @@ STATUS_EMOJI = {
 }
 
 STATUS_LABEL = {
-    "green": "Available",
+    "green": "No competing work observed",
     "yellow": "Caution",
-    "red": "Taken",
+    "red": "Assigned, closed or competing work",
     "gray": "Unknown",
 }
 
@@ -35,4 +35,4 @@ def explain(result: dict) -> str:
         lines.append("Evidence URLs:")
         for u in result["evidence_urls"]:
             lines.append(f"  - {u}")
-    return "\n".join(lines)
+    return "\n".join("".join(c if c.isprintable() else " " for c in line) for line in lines)

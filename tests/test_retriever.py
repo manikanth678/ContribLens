@@ -39,19 +39,26 @@ def next_page(path, items):
 
 @pytest.fixture
 def github(monkeypatch):
+    class CaptureClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return NOW
+
+    monkeypatch.setattr("backend.evidence.datetime", CaptureClock)
     monkeypatch.setattr("backend.github_client.load_dotenv", lambda: None)
     monkeypatch.setenv("GITHUB_TOKEN", "mock-only")
     monkeypatch.setattr(investigate, "classify_if_complete", partial(classify_if_complete, now=NOW))
 
     def setup(slug="acme/widget", number=23, max_pages=10):
         path = f"/repos/{slug}/issues/{number}"
-        connection = {"pageInfo": {"hasNextPage": False}, "nodes": []}
+        connection = {"pageInfo": {"hasNextPage": False}, "nodes": [], "totalCount": 0}
         routes = {
             f"/repos/{slug}": {"full_name": slug, "private": False},
             path: issue(slug, number),
             path + "/comments": [],
             path + "/timeline": [],
             "/graphql": {"data": {"repository": {"visibility": "PUBLIC", "issue": {
+                "url": f"https://github.com/{slug}/issues/{number}",
                 "closedByPullRequestsReferences": connection}}}},
         }
         calls = []
@@ -184,6 +191,7 @@ def test_cross_repo_same_number_provenance_and_verified_link(github, capsys):
     connection["nodes"].append({
         "number": 7, "repository": {"visibility": "PUBLIC", "nameWithOwner": "lib/core"}
     })
+    connection["totalCount"] = 1
     routes[path]["body"] = "See https://github.com/ext/util/pull/7"
     routes[path]["comments"] = 1
     routes[path + "/comments"] = [comment("acme/widget", 23, 15, "ext/util#7")]
@@ -221,3 +229,105 @@ def test_cross_repo_same_number_provenance_and_verified_link(github, capsys):
     assert partial_data["errors"][0]["source"] == "reviews:ext/util#7"
     assert len(partial_data["reviews"]) == 1
     assert run_cli(capsys, "acme/widget", 23, 2)["status"] == "gray"
+
+
+@pytest.mark.parametrize("response", [
+    httpx.Response(200, content=b"{"), httpx.Response(200, content=b""),
+    httpx.Response(401), httpx.Response(403), httpx.Response(206, json={}),
+    httpx.Response(302, headers={"location": "https://elsewhere.invalid/private"}),
+])
+def test_invalid_root_fails_all_exports(github, response):
+    from backend.evidence import collect_evidence
+    from backend.contract import to_classifier_evidence
+
+    routes, path, _, calls = github()
+    routes[path] = response
+    client = retriever.GitHubClient()
+    try:
+        raw = collect_evidence(client, "acme", "widget", 23)
+    finally:
+        client.close()
+    assert calls == ["/repos/acme/widget", path]
+    for data in [raw, to_classifier_evidence(raw)]:
+        assert data["retrieval_status"] == "failed"
+        assert data["issue"] is None and data["errors"][0]["source"] == "issue"
+        assert classify_if_complete(data, now=NOW)["status"] == "gray"
+
+
+def test_incomplete_graphql_page_keeps_links(github):
+    routes, _, connection, _ = github()
+    connection["nodes"] = [{"number": 72, "repository": {
+        "visibility": "PUBLIC", "nameWithOwner": "acme/widget"}}]
+    del connection["pageInfo"]
+    routes["/repos/acme/widget/pulls/72"] = dict(
+        issue("acme/widget", 72), base={"repo": {"full_name": "acme/widget"}},
+        html_url="https://github.com/acme/widget/pull/72", merged=False, merged_at=None,
+        draft=False, author_association="MEMBER")
+    routes["/repos/acme/widget/pulls/72/reviews"] = []
+    data = retriever.retrieve_evidence("acme/widget", 23)
+    assert data["retrieval_status"] == "partial"
+    assert data["pull_requests"][0]["linked_issue"] == 23
+    assert data["pull_requests"][0]["author_association"] == "MEMBER"
+    assert "verified_links" not in data["pr_discovery_scope"]
+
+
+def test_private_timeline_metadata_is_not_exported(github):
+    from backend.evidence import collect_evidence
+
+    routes, path, _, _ = github()
+    routes[path + "/timeline"] = [{"event": "cross-referenced", "source": {
+        "issue": {"repository": {"private": True}, "title": "sensitive"}},
+        "actor": {"login": "sensitive"}, "html_url": "https://github.com/sensitive/project"}]
+    client = retriever.GitHubClient()
+    try:
+        raw = collect_evidence(client, "acme", "widget", 23)
+    finally:
+        client.close()
+    assert "sensitive" not in json.dumps(raw)
+    assert raw["retrieval_status"] == "partial"
+
+
+@pytest.mark.parametrize("field,value", [
+    ("created_at", "not-a-date"), ("updated_at", "2026-03-01"),
+    ("assignees", [{"login": ""}]), ("title", ""), ("closed_at", "n/a"),
+])
+def test_malformed_root_fields_cannot_claim_success(github, field, value):
+    routes, path, _, _ = github()
+    routes[path][field] = value
+    data = retriever.retrieve_evidence("acme/widget", 23)
+    assert data["retrieval_status"] != "complete" and data["errors"]
+    assert classify_if_complete(data, now=NOW)["status"] == "gray"
+
+
+@pytest.mark.parametrize("field,value", [
+    ("state", "unknown"), ("submitted_at", None), ("user", None),
+    ("html_url", "https://github.com/bad/other/pull/72#pullrequestreview-5"),
+])
+def test_malformed_review_cannot_claim_success(github, field, value):
+    routes, path, _, _ = github()
+    routes[path]["body"] = "https://github.com/acme/widget/pull/72"
+    pull = "/repos/acme/widget/pulls/72"
+    routes[pull] = dict(issue("acme/widget", 72), base={"repo": {"full_name": "acme/widget"}},
+                        html_url="https://github.com/acme/widget/pull/72", merged=False,
+                        merged_at=None, draft=False)
+    row = dict(id=5, state="APPROVED", user={"login": "peer"}, body="OK", submitted_at=STAMP,
+               html_url="https://github.com/acme/widget/pull/72#pullrequestreview-5")
+    row[field] = value
+    routes[pull + "/reviews"] = [row]
+    data = retriever.retrieve_evidence("acme/widget", 23)
+    assert data["retrieval_status"] == "partial" and data["errors"]
+    assert classify_if_complete(data, now=NOW)["status"] == "gray"
+
+
+@pytest.mark.parametrize("change", ["assignees", "labels", "timeline", "totalCount"])
+def test_missing_or_truncated_inputs_cannot_report_green(github, change):
+    routes, path, connection, _ = github()
+    if change == "timeline":
+        routes[path + "/timeline"] = [{"event": "cross-referenced", "source": {"issue": {}}}]
+    elif change == "totalCount":
+        connection["totalCount"] = 3
+    else:
+        routes[path][change] = {}
+    data = retriever.retrieve_evidence("acme/widget", 23)
+    assert data["retrieval_status"] != "complete" and data["errors"]
+    assert classify_if_complete(data, now=NOW)["status"] == "gray"

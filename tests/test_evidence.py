@@ -20,9 +20,11 @@ def test_collect_any_issue(owner, repo, issue_number):
     client.get.return_value = {
         "number": issue_number,
         "title": "Example bug",
+        "comments": 1,
         "body": "Bug description",
         "state": "open",
         "user": {"login": "reporter"},
+        "author_association": "NONE",
         "labels": [{"name": "bug"}],
         "assignees": [],
         "html_url": f"https://github.com/{owner}/{repo}/issues/{issue_number}",
@@ -38,7 +40,7 @@ def test_collect_any_issue(owner, repo, issue_number):
                 "user": {"login": "contributor"},
                 "author_association": "CONTRIBUTOR",
                 "body": "I can help with this issue.",
-                "html_url": "https://github.com/example/comment",
+                "html_url": f"https://github.com/{owner}/{repo}/issues/{issue_number}#issuecomment-1",
                 "created_at": "2026-01-02T00:00:00Z",
                 "updated_at": "2026-01-02T00:00:00Z"
             }]
@@ -58,7 +60,8 @@ def test_collect_any_issue(owner, repo, issue_number):
     assert result["repository"] == f"{owner}/{repo}"
     assert result["issue"]["number"] == issue_number
     assert len(result["comments"]) == 1
-    assert result["retrieval_status"] == "complete"
+    assert result["retrieval_status"] == "partial"
+    assert result["errors"] == [{"source": "verified_links", "error": "MissingVerifiedLinkCoverage"}]
 
 
 def test_partial_api_failure():
@@ -69,6 +72,6 @@ def test_partial_api_failure():
         client, "any-owner", "any-repo", 42
     )
 
-    assert result["retrieval_status"] == "partial"
+    assert result["retrieval_status"] == "failed"
     assert result["issue"] is None
     assert len(result["errors"]) == 1

@@ -2,17 +2,31 @@ name: tests
 
 on:
   push:
-    branches: [main, feat/classifier-integration,  feat/classifier-evaluation]
+    branches: [main, feat/classifier-integration, feat/e2e-backend-reliability, feat/classifier-evaluation]
   pull_request:
     branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   pytest:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v6
+        name: Checkout repository
         with:
-          python-version: "3.11"
-      - run: pip install -r requirements.txt
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        name: Set up Python
+        with:
+          python-version: "3.12"
+
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pip check
+      - run: python -m compileall -q backend cli engine benchmarks
       - run: python -m pytest -q
+      - name: Check controlled fixtures offline
+        run: python -m benchmarks.evaluate --fixtures --output-dir evaluation-output/fixtures

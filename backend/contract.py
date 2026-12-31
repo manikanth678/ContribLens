@@ -9,7 +9,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, PositiveInt, ValidationError
 
-from backend.evidence import collect_evidence
+from backend.evidence import DISCOVERY_SOURCES, collect_evidence
 from backend.github_client import GitHubClient
 
 
@@ -124,10 +124,19 @@ def to_classifier_evidence(raw):
     if raw_issue is not None or not errors:
         issue = project(_Issue, raw_issue, "issue")
 
-    # A successful anonymous REST run cannot rule out manually linked PRs.
     scope = raw.get("pr_discovery_scope")
-    if issue and (not isinstance(scope, list) or "verified_links" not in scope):
-        errors.append({"source": "verified_links", "error": "MissingVerifiedLinkCoverage"})
+    if issue:
+        if not isinstance(raw.get("timeline"), list):
+            errors.append({"source": "timeline", "error": "MissingCollection"})
+        if isinstance(scope, list) and len(scope) > len(DISCOVERY_SOURCES):
+            errors.append({"source": "pr_discovery_scope", "error": "InvalidDiscoveryScope"})
+        for source in DISCOVERY_SOURCES:
+            if isinstance(scope, list) and source in scope:
+                continue
+            prefix = "timeline" if source == "timeline_cross_references" else source
+            if not any(isinstance(e, dict) and str(e.get("source")).startswith(prefix)
+                       for e in errors):
+                errors.append({"source": source, "error": "MissingDiscoveryCoverage"})
 
     def records(source, model):
         rows = raw.get(source)
@@ -160,6 +169,9 @@ def to_classifier_evidence(raw):
     if raw.get("retrieval_status") != "complete" and not errors:
         errors.append({"source": "retrieval_status", "error": "IncompleteRetrieval"})
 
+    status = "partial" if errors else "complete"
+    if issue is None or raw.get("retrieval_status") == "failed":
+        status = "failed"
     return {
         "repository": {"owner": owner, "name": repo, "full_name": f"{owner}/{repo}"},
         "issue": issue,
@@ -167,7 +179,7 @@ def to_classifier_evidence(raw):
         "pull_requests": pull_requests,
         "reviews": reviews,
         "fetched_at": fetched_at,
-        "retrieval_status": "partial" if errors else "complete",
+        "retrieval_status": status,
         "errors": errors,
     }
 
@@ -176,7 +188,7 @@ def write_evidence(evidence, output):
     """Replace atomically so a concurrent reader never sees a truncated file."""
     path = Path(output)
     stream = NamedTemporaryFile(
-        mode="w", encoding="utf-8", dir=path.parent, delete=False
+        mode="w", encoding="utf-8", newline="\n", dir=path.parent, delete=False
     )
     temp = Path(stream.name)
     try:

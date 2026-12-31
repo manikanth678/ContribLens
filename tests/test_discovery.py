@@ -103,6 +103,26 @@ def test_issue_listing():
     assert client.search.call_count == 2
 
 
+def test_malformed_search_siblings_are_explicitly_incomplete():
+    client = Mock()
+    client.search.return_value = {
+        "items": [None, {"full_name": "a/b", "private": False}, {}],
+        "total_count": 3, "incomplete_results": False,
+    }
+    repos = search_repositories(client, "web")
+    assert repos["incomplete_results"] and [r["full_name"] for r in repos["items"]] == ["a/b"]
+    client.search.return_value["items"] = [
+        {}, {"number": 2, "title": "test", "labels": [], "state": "open",
+              "repository_url": "https://api.github.com/repos/a/b"}, None,
+        {"number": 3, "title": "restricted", "labels": [], "state": "open", "private": True,
+         "repository_url": "https://api.github.com/repos/a/b"},
+        {"number": 4, "title": "restricted", "labels": [], "state": "open",
+         "repository": {"visibility": "internal"}, "repository_url": "https://api.github.com/repos/a/b"},
+    ]
+    issues = search_issues(client, "a/b")
+    assert issues["incomplete_results"] and [i["number"] for i in issues["items"]] == [2]
+
+
 @pytest.mark.parametrize("options", [
     {"state": "bad"}, {"keyword": '" OR is:private'}, {"labels": [""]},
     {"labels": ['bug" repo:secret/private']}, {"limit": 0}, {"limit": 1001},
@@ -142,3 +162,11 @@ def test_search_pagination(monkeypatch, max_pages, expected):
     assert result["incomplete_results"] is True
     assert len(result["items"]) == expected
     assert result["total_count"] == 350
+
+@pytest.mark.parametrize("url", [
+    "https://gıthub.com/a/b/issues/4", "https://github.com/a/b/issues/4?bad\\path",
+    "https://github.com/a/b/issues/4#%xx", "https://github.com/a/b/issues/4#bad#anchor",
+])
+def test_reject_malformed_issue_url(url):
+    with pytest.raises(ValueError):
+        parse_issue(url)

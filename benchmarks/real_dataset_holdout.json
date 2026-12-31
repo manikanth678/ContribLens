@@ -1,0 +1,152 @@
+[
+  {
+    "url": "https://github.com/microsoft/TypeScript/issues/66108",
+    "expected_status": "green",
+    "scenario": "green_clean_open_unassigned",
+    "notes": "Open, unassigned, no visible active competing PR. Declaration emit quoted enum names; no comments, claims or PR badges. Requires complete authenticated evidence and independent recheck before scoring."
+  },
+  {
+    "url": "https://github.com/microsoft/TypeScript/issues/66102",
+    "expected_status": "green",
+    "scenario": "green_clean_open_unassigned",
+    "notes": "Open, unassigned, no visible active competing PR. Declaration-map document highlights; no comments, claims or PR badges. Requires complete authenticated evidence and independent recheck before scoring."
+  },
+  {
+    "url": "https://github.com/microsoft/TypeScript/issues/66100",
+    "expected_status": "green",
+    "scenario": "green_clean_open_unassigned",
+    "notes": "Open, unassigned, no visible active competing PR. Declaration emit panic; no comments, claims or PR badges. Requires complete authenticated evidence and independent recheck before scoring."
+  },
+  {
+    "url": "https://github.com/microsoft/TypeScript/issues/66107",
+    "expected_status": "green",
+    "scenario": "green_related_reference_not_competing_pr",
+    "notes": "Open, unassigned, no visible active competing PR. Related issue #66079, not a visible active competing PR; no claims observed. Requires complete authenticated evidence and independent recheck before scoring."
+  },
+  {
+    "url": "https://github.com/microsoft/TypeScript/issues/66106",
+    "expected_status": "green",
+    "scenario": "green_related_reference_not_competing_pr",
+    "notes": "Open, unassigned, no visible active competing PR. Historical closed related issue #64953; no current claim or PR observed. Requires complete authenticated evidence and independent recheck before scoring."
+  },
+  {
+    "url": "https://github.com/matplotlib/matplotlib/issues/32874",
+    "expected_status": "green",
+    "scenario": "green_related_reference_not_competing_pr",
+    "notes": "Open, unassigned, no visible active competing PR. Logit autoscaling bug; historical related issues; no claim or current PR. Requires complete authenticated evidence and independent recheck before scoring."
+  },
+  {
+    "url": "https://github.com/prometheus/prometheus/issues/21035",
+    "expected_status": "yellow",
+    "scenario": "contributor_intent",
+    "notes": "Dec 26 contributor offered to fix race condition. No higher-priority blocker visible in public pages; recheck authenticated complete evidence."
+  },
+  {
+    "url": "https://github.com/webforj/webforj/issues/1837",
+    "expected_status": "yellow",
+    "scenario": "assignment_requested_not_granted",
+    "notes": "Dec 4 volunteer requests assignment; no confirmed assignment visible. No higher-priority blocker visible in public pages; recheck authenticated complete evidence."
+  },
+  {
+    "url": "https://github.com/webforj/webforj/issues/1840",
+    "expected_status": "yellow",
+    "scenario": "assignment_requested_not_granted",
+    "notes": "Dec 4 volunteer requests assignment; no confirmed assignment visible. No higher-priority blocker visible in public pages; recheck authenticated complete evidence."
+  },
+  {
+    "url": "https://github.com/Ray-lea/Argus/issues/537",
+    "expected_status": "yellow",
+    "scenario": "maintainer_hold",
+    "notes": "Owner says hold off on monitor-only subcomponent PR; other part evaluation only. No higher-priority blocker visible in public pages; recheck authenticated complete evidence."
+  },
+  {
+    "url": "https://github.com/OWASP/Nest/issues/5716",
+    "expected_status": "yellow",
+    "scenario": "closed_unmerged_pr_and_ownership",
+    "notes": "Contributor seeks assignment; PRs #5807 and #5808 closed unmerged; no live replacement visible. No higher-priority blocker visible in public pages; recheck authenticated complete evidence."
+  },
+  {
+    "url": "https://github.com/ray-project/ray/issues/66928",
+    "expected_status": "yellow",
+    "scenario": "multiple_claims_conflicting_project_status",
+    "notes": "Oct volunteer, Nov competing claim, Dec 21 coordination; project In progress despite unassigned. No higher-priority blocker visible in public pages; recheck authenticated complete evidence."
+  },
+  {
+    "url": "https://github.com/microsoft/TypeScript/issues/63380",
+    "expected_status": "yellow",
+    "scenario": "older_ownership_claim_stale_priority",
+    "notes": "Apr 16 contributor asks permission before inference fix; verify stale-vs-Yellow priority. No higher-priority blocker visible in public pages; recheck authenticated complete evidence."
+  },
+  {
+    "url": "https://github.com/google/adk-python/issues/8787",
+    "expected_status": "red",
+    "scenario": "assigned_with_claim_and_closed_unmerged_pr",
+    "notes": "Two assignees; reporter confirmed work; alternative PR #8819 closed unmerged."
+  },
+  {
+    "url": "https://github.com/google/adk-python/issues/9036",
+    "expected_status": "red",
+    "scenario": "assigned_beats_claim",
+    "notes": "Assigned; another contributor requested permission Dec 28."
+  },
+  {
+    "url": "https://github.com/google/adk-python/issues/5194",
+    "expected_status": "red",
+    "scenario": "closed_beats_clarification",
+    "notes": "Closed despite clarification label; collaborator says fixed in v1.19.0."
+  },
+  {
+    "url": "https://github.com/psf/black/issues/5987",
+    "expected_status": "red",
+    "scenario": "open_linked_pr",
+    "notes": "Unassigned, open PR #5989 explicitly fixes issue."
+  },
+  {
+    "url": "https://github.com/google/adk-python/issues/9042",
+    "expected_status": "red",
+    "scenario": "assigned_and_open_pr",
+    "notes": "Assigned and PR #9043 open explicitly closes issue."
+  },
+  {
+    "url": "https://github.com/google/adk-python/issues/9040",
+    "expected_status": "red",
+    "scenario": "assigned_and_open_pr_beats_claim",
+    "notes": "Assigned; author says fix up in PR #9041, verified open."
+  },
+  {
+    "url": "https://github.com/psf/black/issues/1404",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2020-08-05T00:35:53Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring."
+  },
+  {
+    "url": "https://github.com/psf/black/issues/1416",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2020-08-05T00:41:06Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring."
+  },
+  {
+    "url": "https://github.com/psf/black/issues/1603",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2020-08-14T16:52:48Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring."
+  },
+  {
+    "url": "https://github.com/psf/black/issues/1503",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2021-05-30T02:52:34Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring."
+  },
+  {
+    "url": "https://github.com/psf/black/issues/1337",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2021-05-30T03:24:12Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring."
+  },
+  {
+    "url": "https://github.com/psf/black/issues/920",
+    "expected_status": "gray",
+    "scenario": "stale_open_unassigned_no_blocker",
+    "notes": "GitHub search observed open, zero assignees/comments, last updated 2021-05-30T03:53:27Z, no linked PR in scoped search. Public issue page review found no active claim or competing PR. More than 90 days old; confirm full scoped evidence and absence of overriding signals before scoring."
+  }
+]

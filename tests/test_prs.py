@@ -9,7 +9,7 @@ from backend.pull_requests import MAX_CANDIDATES, find_referenced_prs
 
 
 def issue(repo, number, body=None):
-    return dict(number=number, title="Bug", body=body, state="open", labels=[],
+    return dict(number=number, title="Bug", body=body, state="open", labels=[], comments=0,
                 assignees=[], user=None, author_association="NONE",
                 html_url=f"https://github.com/{repo}/issues/{number}",
                 created_at="2026-01-01T00:00:00Z", updated_at="2026-01-02T00:00:00Z",
@@ -34,8 +34,9 @@ def event(repo, number, private=False):
 
 def links(more=False):
     return {"data": {"repository": {"visibility": "PUBLIC", "issue": {
+        "url": "https://github.com/lib/core/issues/7",
         "closedByPullRequestsReferences": {
-            "pageInfo": {"hasNextPage": more},
+            "pageInfo": {"hasNextPage": more}, "totalCount": 2,
             "nodes": [{"number": 5, "repository": {"visibility": "PUBLIC",
                                                     "nameWithOwner": "lib/core"}},
                       {"number": 6, "repository": {"visibility": "PRIVATE",
@@ -67,7 +68,8 @@ def test_cross_repo_dedup_verified_draft_reviews():
     ]
     result = collect_evidence(client, "lib", "core", 7)
     assert result["retrieval_status"] == "partial"
-    assert result["errors"] == [{"source": "verified_links", "error": "UnavailableLinkedPR"}]
+    assert {"source": "verified_links", "error": "UnavailableLinkedPR"} in result["errors"]
+    assert any(e["source"] == "timeline_reference" for e in result["errors"])
     assert "secret" not in json.dumps(result)
     assert client.get.call_count == 4
     assert "includeClosedPrs: true" in client.graphql.call_args.args[0]

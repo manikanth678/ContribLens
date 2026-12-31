@@ -78,7 +78,7 @@ def test_nonpublic_issue_blocked_before_fetch(connect, metadata, monkeypatch, ca
     monkeypatch.setattr(cli, "GitHubClient", lambda: client)
     assert cli.main(["evidence", "a/b", "4"]) == 1
     result = json.loads(capsys.readouterr().out)
-    assert result["issue"] is None and result["retrieval_status"] == "partial"
+    assert result["issue"] is None and result["retrieval_status"] == "failed"
     assert handler.call_count == 1
     assert handler.call_args.args[0].url.path == "/repos/a/b"
 
@@ -94,20 +94,23 @@ def test_cli_export_paginated_evidence(connect, monkeypatch, tmp_path, pages):
             return httpx.Response(200, json={"full_name": "a/b", "private": False})
         if path == "/repos/a/b/issues/3":
             return httpx.Response(200, json=dict(
-                number=3, title="Bug", body=None, user=None, labels=[], assignees=[],
-                state="open", created_at="2025-01-01", updated_at="2025-01-02",
+                number=3, title="Bug", body=None, user={"login": "reporter"}, author_association="NONE",
+                labels=[], assignees=[],
+                state="open", comments=2, created_at="2025-01-01T00:00:00Z", updated_at="2025-01-02T00:00:00Z",
                 closed_at=None, html_url="https://github.com/a/b/issues/3"))
         if path == "/graphql":
             assert request.method == "POST"
             return httpx.Response(200, json={"data": {"repository": {
-                "visibility": "PUBLIC", "issue": {"closedByPullRequestsReferences": {
-                    "nodes": [], "pageInfo": {"hasNextPage": False}}}}}})
+                "visibility": "PUBLIC", "issue": {"url": "https://github.com/a/b/issues/3",
+                                                  "closedByPullRequestsReferences": {
+                    "nodes": [], "totalCount": 0, "pageInfo": {"hasNextPage": False}}}}}})
         assert path.endswith(("/comments", "/timeline"))
         page = int(request.url.params.get("page", 1))
         link = f'<https://api.github.com{path}?page=2>; rel="next"'
         record = {"event": "labeled"} if path.endswith("/timeline") else dict(
-            id=page, author_association="NONE", body="text", html_url="https://github.com/",
-            created_at="2025-01-02", updated_at="2025-01-02")
+            id=page, author_association="NONE", body="text", user={"login": "peer"},
+            html_url=f"https://github.com/a/b/issues/3#issuecomment-{page}",
+            created_at="2025-01-02T00:00:00Z", updated_at="2025-01-02T00:00:00Z")
         return httpx.Response(200, json=[record], headers={"Link": link} if page == 1 else {})
 
     client = connect(handler, max_pages=pages)
