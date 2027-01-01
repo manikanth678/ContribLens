@@ -1,0 +1,31 @@
+{
+  "version": "blind-v2",
+  "state": "design_only",
+  "population": "previously verified public GitHub issues",
+  "primary_cases": 100,
+  "minimum_repositories": 25,
+  "maximum_per_repository": 4,
+  "strata": {
+    "secondary_lookup_gap": 2,
+    "listing_gap": 2,
+    "pr_or_review_gap": 1,
+    "reference_heavy": 15,
+    "inactive_open": 20,
+    "assigned_or_closed": 20,
+    "active_discussion": 20,
+    "quiet_open": 20
+  },
+  "required_final_classes": ["green", "yellow", "red", "gray"],
+  "synthetic_controls": 0,
+  "excluded_fixture_repositories": ["acme/widget"],
+  "reviewers_per_case": 2,
+  "maximum_live_batch": 5,
+  "repository_bootstrap": {
+    "resamples": 2000,
+    "seed": 20261231
+  },
+  "excluded_version": "2026-12-29-v1",
+  "excluded_repositories": 40,
+  "excluded_assets_sha256_lf": "e18562eefba43940a4f79fd7dc8a71001921003cbcad705d48c9e1c8097a09b5",
+  "engine_sha256_lf": "ce12dc943708395ef765c140ed1ee243caffec01e58cb2cb324d31d85f2044d3"
+}

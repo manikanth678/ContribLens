@@ -9,6 +9,7 @@ import pytest
 
 from benchmarks import evaluate
 from benchmarks.dataset import REAL_DATASET, load_dataset
+from benchmarks.reporting import EXTENDED_METRICS, markdown, metrics, wilson
 
 
 def case(n, label="green", **extra):
@@ -123,6 +124,57 @@ def test_distinct_denominators_and_controls(run):
     assert m["false_available_count"] == 1 and m["expected_not_green"] == 5
     assert m["confusion_matrix"]["gray"]["gray"] == 2 and m["per_class_recall"]["gray"] == .5
     assert m["false_available_cases"] == [rows[1]["case_id"]]
+    assert m["per_class_precision"]["gray"] == .5
+    assert m["per_class_f1"]["gray"] == .5
+    assert m["per_class_precision"]["green"] == m["green_precision"]
+    assert m["per_class_precision"]["yellow"] is None
+    assert m["per_class_f1"]["yellow"] == 0
+    assert m["macro_f1"] == .5417
+    assert m["complete_retrieval"]["macro_f1"] is None
+    assert m["coverage_wilson_95"] == wilson(4, 6)
+    assert m["wilson_95"]["false_available_rate"] == wilson(1, 5)
+
+
+def test_uncertainty_distinguishes_zero_events_from_no_observations():
+    assert wilson(0, 75) == [0, .0487]
+    assert wilson(75, 75) == [.9513, 1]
+    assert wilson(0, 0) is None
+    empty = metrics([])
+    assert empty["macro_f1"] is None
+    assert all(v is None for v in empty["wilson_95"].values())
+    assert all(v is None for v in empty["per_class_precision"].values())
+    assert all(v is None for v in empty["per_class_f1"].values())
+    rows = [{"expected": s, "predicted": None, "correct": False} for s in evaluate.STATUSES]
+    missing = metrics(rows)
+    assert missing["macro_f1"] == 0 and missing["unscored_predictions"] == 4
+    assert missing["wilson_95"]["green_precision"] is None
+    assert missing["per_class_f1"] == dict.fromkeys(evaluate.STATUSES, 0)
+
+
+def test_label_and_evidence_provenance_are_separate(run, tmp_path):
+    live = run([case(1)], lambda *_: evidence(1), "--real", "--fixtures")
+    replay = run([case(1)], None, "--real", "--replay", str(tmp_path / "out"), name="replayed")
+    assert live["fixtures"]["label_source"] == "synthetic expectations"
+    assert live["real"]["evidence_source"] == "live retrieval"
+    assert replay["real"]["evidence_source"] == "historical snapshots (offline)"
+    assert live["real"]["label_source"] == replay["real"]["label_source"] == "custom labels (see row provenance)"
+    assert replay["real"]["metrics"] == live["real"]["metrics"]
+
+
+def test_v1_reports_remain_readable_but_mixed_metric_versions_are_invalid(run):
+    report = run([case(1)], lambda *_: evidence(1), "--real")
+    section = report["real"]
+    section.pop("evidence_source")
+    section.pop("label_source")
+    result = section["metrics"]
+    for group in [result, result["complete_retrieval"], result["adjudicated"]]:
+        for key in EXTENDED_METRICS:
+            group.pop(key)
+    with pytest.raises(ValueError):
+        evaluate.validate_result(result)
+    result.pop("coverage_wilson_95")
+    assert evaluate.validate_result(result)
+    assert "ClaimTrace evaluation" in markdown(report)
 
 
 @pytest.mark.parametrize("data", ["{", "[]", "null", "[1]", [{}], [case(2, "blue")],
@@ -245,9 +297,9 @@ def test_freeze_rejects_changed_labels_on_resume(run, tmp_path):
 
 
 def test_synthetic_quota_budget(monkeypatch):
-    import httpx
-    import time
     from unittest.mock import Mock
+
+    import httpx
 
     clock = Mock()
     clock.time.return_value = 100
@@ -593,12 +645,17 @@ def test_both_replay_sections_share_one_source_report(run, tmp_path, monkeypatch
         assert replay[mode]["metrics"] == prior[mode]["metrics"]
 
 
-@pytest.mark.parametrize("target", ["per_class_recall", "attempted", "retrieval_counts", "diagnostics"])
+@pytest.mark.parametrize("target", [
+    "per_class_recall", "per_class_precision", "per_class_f1", "macro_f1", "wilson_95",
+    "coverage_wilson_95", "attempted", "retrieval_counts", "diagnostics",
+])
 def test_metric_validation_rejects_impossible_counts_and_recall(run, target):
     report = run([case(1)], lambda *_: evidence(1), "--real")
     metrics = report["real"]["metrics"]
-    if target == "per_class_recall":
+    if target.startswith("per_class"):
         metrics[target]["green"] = 0.0
+    elif target == "macro_f1":
+        metrics[target] = 1.0
     elif target == "attempted":
         metrics[target] = True
     else:
