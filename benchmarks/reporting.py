@@ -2,13 +2,15 @@
 
 import json
 from collections import Counter
+from math import sqrt
 
 from benchmarks.dataset import STATUSES
 
-CLASSES = ("green", "yellow", "red", "gray")
+CLASSES = STATUSES
+EXTENDED_METRICS = ("per_class_precision", "per_class_f1", "macro_f1", "wilson_95")
 
 
-def _validate_metrics(data, name="metrics"):
+def _validate_metrics(data, name="metrics", *, extended=True):
     required = (
         "total",
         "correct",
@@ -24,6 +26,8 @@ def _validate_metrics(data, name="metrics"):
         "confusion_matrix",
         "unscored_predictions",
     )
+    if extended:
+        required += EXTENDED_METRICS
 
     missing = [key for key in required if key not in data]
     if missing:
@@ -102,6 +106,13 @@ def _validate_metrics(data, name="metrics"):
             or data["false_available_rate"] != ratio(false_green, negatives)
             or data["green_precision"] != ratio(green_hits, greens)):
         raise ValueError(f"{name}: inconsistent Green metrics")
+    if extended:
+        hits = {s: support[s] - data["per_class_errors"][s] for s in CLASSES}
+        for key, value in _class_metrics(matrix, support, hits).items():
+            if data[key] != value:
+                raise ValueError(f"{name}: inconsistent {key}")
+        if data["wilson_95"] != _intervals(data):
+            raise ValueError(f"{name}: inconsistent intervals")
 
 
 def validate_result(result):
@@ -120,12 +131,19 @@ def validate_result(result):
     if missing:
         raise ValueError(f"Missing result keys: {missing}")
 
-    _validate_metrics(result, "end-to-end")
-    _validate_metrics(result["complete_retrieval"], "complete retrieval")
-    _validate_metrics(result["adjudicated"], "adjudicated")
-
-    for name, split in result["splits"].items():
-        _validate_metrics(split, name)
+    cohorts = [
+        ("end-to-end", result),
+        ("complete retrieval", result["complete_retrieval"]),
+        ("adjudicated", result["adjudicated"]),
+        *result["splits"].items(),
+    ]
+    # The original v1 reports predate the additions. Require a complete set
+    # across all cohorts as soon as any extended field is present.
+    extended = "coverage_wilson_95" in result or any(
+        key in group for _, group in cohorts for key in EXTENDED_METRICS
+    )
+    for name, group in cohorts:
+        _validate_metrics(group, name, extended=extended)
 
     complete = result["complete_retrieval"]["total"]
     for key in ("retrieval_counts", "diagnostics"):
@@ -137,6 +155,8 @@ def validate_result(result):
             or not 0 <= result["adjudicated"]["total"] <= complete <= result["attempted"] <= result["total"]
             or complete > result["retrieval_counts"].get("complete", 0)
             or result["coverage"] != ratio(complete, result["total"])
+            or (extended and ("coverage_wilson_95" not in result
+                              or result["coverage_wilson_95"] != wilson(complete, result["total"])))
             or len(result["false_available_cases"]) != result["false_available_count"]):
         raise ValueError("Inconsistent coverage or diagnostic counts")
 
@@ -145,6 +165,41 @@ def validate_result(result):
 
 def ratio(n, d):
     return round(n / d, 4) if d else None
+
+
+def wilson(n, d):
+    """Descriptive 95% binomial interval; a zero numerator still has uncertainty."""
+    if not d:
+        return None
+    z = 1.959963984540054
+    center = n + z**2 / 2
+    margin = z * sqrt(n * (1 - n / d) + z**2 / 4)
+    return [round(max(0, (center - margin) / (d + z**2)), 4),
+            round(min(1, (center + margin) / (d + z**2)), 4)]
+
+
+def _intervals(data):
+    return {
+        "accuracy": wilson(data["correct"], data["total"]),
+        "false_available_rate": wilson(data["false_available_count"], data["expected_not_green"]),
+        "green_precision": wilson(data["support"]["green"] - data["per_class_errors"]["green"],
+                                  data["predicted_green"]),
+    }
+
+
+def _class_metrics(matrix, support, hits):
+    # A raw diagonal Gray can be an uncredited retrieval failure. Use credited
+    # hits throughout, retaining failures in both relevant denominators.
+    predicted = {s: sum(row[s] for row in matrix.values()) for s in STATUSES}
+    denominators = {s: support[s] + predicted[s] for s in STATUSES}
+    macro = None
+    if all(support[s] for s in STATUSES):
+        macro = round(sum(2 * hits[s] / denominators[s] for s in STATUSES) / len(STATUSES), 4)
+    return {
+        "per_class_precision": {s: ratio(hits[s], predicted[s]) for s in STATUSES},
+        "per_class_f1": {s: ratio(2 * hits[s], denominators[s]) for s in STATUSES},
+        "macro_f1": macro,
+    }
 
 
 def metrics(rows):
@@ -171,7 +226,7 @@ def metrics(rows):
     greens = sum(m["green"] for m in matrix.values())
     false_available = greens - matrix["green"]["green"]
 
-    return {
+    result = {
         "total": total,
         "correct": correct,
         "accuracy": ratio(correct, total),
@@ -180,6 +235,7 @@ def metrics(rows):
         "false_available_rate": ratio(false_available, negatives),
         "predicted_green": greens,
         "green_precision": ratio(hits["green"], greens),
+        **_class_metrics(matrix, totals, hits),
         "per_class_recall": {
             s: ratio(hits[s], totals[s]) for s in STATUSES
         },
@@ -192,6 +248,8 @@ def metrics(rows):
             sum(m.values()) for m in matrix.values()
         ),
     }
+    result["wilson_95"] = _intervals(result)
+    return result
 
 
 def summarize(rows):
@@ -203,6 +261,7 @@ def summarize(rows):
         "complete_retrieval": metrics(complete),
         "adjudicated": metrics(adjudicated),
         "coverage": ratio(len(complete), len(rows)),
+        "coverage_wilson_95": wilson(len(complete), len(rows)),
         "attempted": sum(r["attempted"] for r in rows),
         "diagnostics": dict(
             Counter(r["diagnostic"] for r in rows)
@@ -236,14 +295,16 @@ def markdown(report):
         "",
         f"**Run configuration** `{json.dumps(report['config'], sort_keys=True)}`",
         "",
-        "Real-world scores measure agreement with frozen candidate labels. End-to-end "
+        ("Real-world v1 scores measure agreement with frozen candidate labels. End-to-end "
         "agreement uses all scheduled cases. Failed or missing evidence earns no "
         "credit except for explicit controls. Complete agreement uses valid complete inputs. "
         "Adjudicated accuracy requires a documented independent human review. "
-        "A dash means no denominator. Matrices show observed predictions, even uncredited Gray matches.",
+        "A dash means unavailable. Matrices show observed predictions, even uncredited Gray matches."),
         "",
-        "False-available rate uses all labeled non-Green cases in each cohort. "
-        "Green precision uses predicted Green. Recall uses expected class counts.",
+        ("False-available rate uses all labeled non-Green cases in each cohort. "
+        "Precision uses predictions; recall uses expected class counts. "
+        "Macro-F1 requires reference support for all four classes. "
+        "JSON Wilson 95% intervals describe case-level uncertainty and ignore repository clustering."),
         "The v1 holdout is exposed. Use a new repository-disjoint blind set for generalization.",
         "",
     ]
@@ -262,18 +323,21 @@ def markdown(report):
             "",
             f"## {name.title()}",
             "",
+            (f"Evidence source: {section.get('evidence_source', 'see run configuration')}. "
+             f"Label source: {section.get('label_source', 'see row provenance')}."),
+            "",
             f"Dataset SHA256 `{section['dataset'].get('sha256', '-')}`",
             "",
-            f"Coverage {m['complete_retrieval']['total']}/{m['total']} eligible. "
-            f"Attempted {m['attempted']}. Missing predictions or invalid labels "
-            f"{m['unscored_predictions']}.",
+            (f"Coverage {m['complete_retrieval']['total']}/{m['total']} eligible. "
+             f"Attempted {m['attempted']}. Missing predictions or invalid labels "
+             f"{m['unscored_predictions']}."),
             "",
             f"Retrieval counts `{json.dumps(m['retrieval_counts'], sort_keys=True)}`",
             "",
             f"Diagnostics `{json.dumps(m['diagnostics'], sort_keys=True)}`",
             "",
-            "| Cohort | Credited / total | Agreement | False available / non-Green | Rate | Green precision |",
-            "|---|---:|---:|---:|---:|---:|",
+            "| Cohort | Credited / total | Agreement | False available / non-Green | Rate | Green precision | Macro-F1 |",
+            "|---|---:|---:|---:|---:|---:|---:|",
         ])
 
         cohorts = [
@@ -282,7 +346,7 @@ def markdown(report):
             *m["splits"].items(),
         ]
         if m["adjudicated"]["total"]:
-            cohorts.append(("Independently adjudicated", m["adjudicated"]))
+            cohorts.append(("Legacy independent review (attested)", m["adjudicated"]))
 
         for label, part in cohorts:
             lines.append(
@@ -290,7 +354,7 @@ def markdown(report):
                 f"{pct(part['accuracy'])} | "
                 f"{part['false_available_count']}/{part['expected_not_green']} | "
                 f"{pct(part['false_available_rate'])} | "
-                f"{pct(part['green_precision'])} |"
+                f"{pct(part['green_precision'])} | {pct(part.get('macro_f1'))} |"
             )
 
         if name == "real" and not m["adjudicated"]["total"]:
@@ -298,15 +362,16 @@ def markdown(report):
 
         lines.extend([
             "",
-            "| Expected / predicted | Green | Yellow | Red | Gray | Recall | Uncredited |",
-            "|---|---:|---:|---:|---:|---:|---:|",
+            "| Expected / predicted | Green | Yellow | Red | Gray | Precision | Recall | F1 | Uncredited |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
         ])
 
         for label, cells in m["confusion_matrix"].items():
             lines.append(
                 f"| {label} | "
                 + " | ".join(map(str, cells.values()))
-                + f" | {pct(m['per_class_recall'][label])} | {m['per_class_errors'][label]} |"
+                + f" | {pct(m.get('per_class_precision', {}).get(label))} | {pct(m['per_class_recall'][label])}"
+                + f" | {pct(m.get('per_class_f1', {}).get(label))} | {m['per_class_errors'][label]} |"
             )
 
         lines.extend([

@@ -464,6 +464,11 @@ def _evaluate(
     ]
 
     section.update(dataset=info, rows=rows)
+    section["label_source"] = (
+        "synthetic expectations" if fixture
+        else "v1 candidate labels" if info.get("split_verified")
+        else "custom labels (see row provenance)"
+    )
     cached = {}
 
     if previous is not None:
@@ -723,7 +728,15 @@ def main(argv: list[str] | None = None) -> int:
     prior_bytes = None
 
     for mode in modes:
-        section = report[mode] = dict(dataset={}, rows=[])
+        section = report[mode] = {
+            "dataset": {}, "rows": [], "label_source": "unavailable",
+            "evidence_source": (
+                "controlled fixtures" if mode == "fixtures"
+                else "historical snapshots (offline)" if args.replay
+                else "resume (may mix snapshots and live retrieval)" if args.resume
+                else "live retrieval"
+            ),
+        }
 
         try:
             previous = None

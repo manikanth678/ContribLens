@@ -148,5 +148,16 @@ An incomplete evaluation or controlled-fixture mismatch exits 1, and an interrup
 
 - End-to-end agreement uses every scheduled row, including failures and missing predictions. The missing-issue control requires one root `issue / HTTPStatusError / 404`, a null issue, empty collections and discovery scope, a valid capture time and a Gray prediction. A repository preflight, secondary reference or ordinary stale case cannot earn this credit.
 - Complete agreement and coverage use valid complete evidence, excluding controls. Classifier exceptions keep valid retrieved cases in this denominator and earn no credit. Controlled expectations are separate from human adjudication.
-- Real adjudicated accuracy requires traceable independent human review: `label_status` of `verified` or `adjudicated`, `verification_status: "independent_human"`, a review ID (`review_id`) and an aware `reviewed_at` timestamp no later than classification. Reviewers must verify the underlying record. The bundled data has none; an empty denominator is `null`.
+- The legacy evaluator's independent-review subset accepts `label_status` of `verified` or `adjudicated`, `verification_status: "independent_human"`, a review ID (`review_id`) and an aware `reviewed_at` timestamp no later than classification. The bundled data has none; an empty denominator is `null`. This single-review convention is insufficient for the two-person blind study.
 - The JSON `accuracy` field in each ordinary cohort measures credited agreement with its labels. Confusion matrices show actual predictions. Per-class errors include uncredited cases. False-available rate uses labeled non-Green cases as its denominator; Green precision uses all Green predictions.
+- New reports identify live retrieval, mixed resume or offline replay and the source of labels. They include credited per-class precision, recall, F1, four-class macro-F1 and descriptive Wilson intervals. See the [Phase 2B audit](benchmarks/blind/AUDIT.md) for the historical denominators and failure evidence.
+
+## Independent annotation and blind evaluation
+
+The [blind-v2 plan](benchmarks/blind/plan.json) targets 100 public issues across at least 25 repositories outside v1. It is a sampling design. No new cases or human decisions are bundled. The [custodian instructions](benchmarks/blind/README.md) cover selection, evidence freeze, two independent human reviews, reconciliation, label commitments, offline prediction, replay and one-time scoring.
+
+```powershell
+python -m benchmarks.blind --help
+```
+
+Only `benchmarks.blind capture` can contact GitHub in this workflow. It requires explicit approval and a limit of one to five issues. Keep all study files outside Git checkouts. Give reviewers only the frozen packet, including its [rubric](benchmarks/blind/RUBRIC.md) and blank [sheet format](benchmarks/blind/review_template.csv). Keep predictions away from reviewers and signed decisions away from the prediction worker. Never tune on this cohort.
