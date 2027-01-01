@@ -1,0 +1,440 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ContribLens investigation API",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health",
+        "description": "Check HTTP liveness without contacting GitHub.",
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Probe"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "summary": "Ready",
+        "description": "Check local configuration. This does not validate permissions or consume quota.",
+        "operationId": "ready",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Probe"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Investigation is not configured.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/investigate": {
+      "post": {
+        "summary": "Investigate",
+        "description": "Investigate a public issue. A partial result is always Gray; check retrieval_status.",
+        "operationId": "investigateIssue",
+        "requestBody": {
+          "description": "One JSON object, up to 1024 bytes. No query parameters.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "format": "uri",
+                    "title": "Url",
+                    "description": "Canonical HTTPS github.com issue URL, number 1–2147483647, no query, fragment or trailing slash.",
+                    "examples": [
+                      "https://github.com/acme/widget/issues/23"
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "url"
+                ],
+                "title": "IssueRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_json`: Send one UTF-8 JSON object without duplicate keys.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`issue_unavailable`: The public GitHub issue is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "`request_timeout`: The request body took too long to arrive.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`body_too_large`: The request body exceeds 1024 bytes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported_media_type`: Send uncompressed application/json in UTF-8.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`invalid_request`: Supply only url, a canonical https://github.com/owner/repo/issues/number URL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: The investigation request limit has been reached. `github_rate_limited`: GitHub's request limit has been reached.",
+            "headers": {
+              "Retry-After": {
+                "description": "Minimum seconds to wait when throttled or busy.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1.0
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`: The investigation could not be completed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "`upstream_error`: GitHub did not return usable public issue data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`not_ready`: Investigation is not configured. `busy`: An investigation is already running for this issue or all slots are busy.",
+            "headers": {
+              "Retry-After": {
+                "description": "Minimum seconds to wait when throttled or busy.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1.0
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "`upstream_timeout`: The investigation exceeded its time limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CacheInfo": {
+        "properties": {
+          "hit": {
+            "type": "boolean",
+            "title": "Hit"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At",
+            "description": "UTC expiry, or null when not cacheable."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "hit",
+          "expires_at"
+        ],
+        "title": "CacheInfo"
+      },
+      "Failure": {
+        "properties": {
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Investigation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "$ref": "#/components/schemas/Problem"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "result",
+          "error"
+        ],
+        "title": "Failure",
+        "description": "A Gray result is included if a safe capture exists; otherwise result is null."
+      },
+      "Investigation": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "green",
+              "yellow",
+              "red",
+              "gray"
+            ],
+            "title": "Status"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Reasons"
+          },
+          "evidence_urls": {
+            "items": {
+              "type": "string",
+              "pattern": "^https://github\\.com/",
+              "format": "uri"
+            },
+            "type": "array",
+            "title": "Evidence Urls"
+          },
+          "next_action": {
+            "type": "string",
+            "title": "Next Action"
+          },
+          "retrieval_status": {
+            "type": "string",
+            "enum": [
+              "complete",
+              "partial",
+              "failed"
+            ],
+            "title": "Retrieval Status"
+          },
+          "fetched_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Fetched At",
+            "description": "Original UTC capture time, including on cache hits."
+          },
+          "cache": {
+            "$ref": "#/components/schemas/CacheInfo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "reasons",
+          "evidence_urls",
+          "next_action",
+          "retrieval_status",
+          "fetched_at",
+          "cache"
+        ],
+        "title": "Investigation",
+        "description": "A public projection at fetched_at. Incomplete retrieval always means Gray."
+      },
+      "Probe": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "ready"
+            ],
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "Probe"
+      },
+      "Problem": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "invalid_json",
+              "not_found",
+              "issue_unavailable",
+              "method_not_allowed",
+              "request_timeout",
+              "body_too_large",
+              "unsupported_media_type",
+              "invalid_request",
+              "rate_limited",
+              "github_rate_limited",
+              "internal_error",
+              "upstream_error",
+              "not_ready",
+              "busy",
+              "upstream_timeout"
+            ],
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "retry_after_seconds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retry After Seconds"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "retry_after_seconds"
+        ],
+        "title": "Problem"
+      },
+      "Success": {
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/Investigation"
+          },
+          "error": {
+            "type": "null",
+            "title": "Error"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "result",
+          "error"
+        ],
+        "title": "Success"
+      }
+    }
+  }
+}

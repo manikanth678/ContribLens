@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 import httpx
 from dotenv import load_dotenv
 
-from backend.inputs import parse_repository, verify_source_url
+from backend.inputs import parse_issue, parse_repository, verify_source_url
 
 
 class GitHubRateLimitError(httpx.HTTPStatusError):
@@ -24,6 +24,15 @@ class PublicRepositoryError(ValueError):
 
 class RequestBudgetError(ValueError):
     """The investigation used up its time for starting new requests."""
+
+
+class UnreadableGitHubResponse(httpx.HTTPError):
+    """Preserve status and quota information even if the response body fails."""
+
+    def __init__(self, response, cause):
+        super().__init__("Unreadable GitHub response")
+        self.response = response
+        self.cause = cause
 
 
 def check_public_record(record, slug=None):
@@ -119,22 +128,70 @@ def _retry_delay(response):
     return wait if wait < 10**12 else float("inf")
 
 
+def observe_quota_headers(response, on_cooldown):
+    """Pause admission before reading a slow body. Keep the original timing for HTTPX."""
+    status, headers = response.status_code, response.headers
+    if not (status == 429 or headers.get("x-ratelimit-remaining") == "0"
+            or ("retry-after" in headers and (status == 403 or status >= 500))):
+        return {}
+    observed = time.monotonic()
+    delay = _retry_delay(response)
+    wait = delay if delay is not None else 60
+    if on_cooldown:
+        on_cooldown(observed + max(wait, 1))
+    return {"github_quota": (observed, wait)}
+
+
+def _quota_window(response):
+    return response.extensions.get("github_quota") or (time.monotonic(), _retry_delay(response))
+
+
+def _timeline_source_slug(issue):
+    """Identify a repository for revocation only, even when full_name is absent."""
+    repository = issue.get("repository")
+    if isinstance(repository, dict) and repository.get("full_name"):
+        return repository["full_name"]
+    pr = issue.get("pull_request")
+    if isinstance(pr, dict):
+        url = pr.get("url")
+        pattern = r"(?ai:https://api\.github\.com)/repos/([^/]+/[^/]+)/pulls/[1-9][0-9]{0,18}"
+        match = re.fullmatch(pattern, url) if isinstance(url, str) else None
+        return match[1] if match else None
+    # Use the same issue parser as timeline_reference, including host casing
+    # and comment anchors. Incoming API requests still require canonical URLs.
+    try:
+        owner, repo, _ = parse_issue(issue.get("html_url"))
+    except ValueError:
+        return None
+    return f"{owner}/{repo}"
+
+
 class GitHubClient:
-    def __init__(self, *, transport=None, max_pages=10):
+    def __init__(self, *, transport=None, max_pages=10, token=None, timeout=15.0,
+                 budget=180.0, trust_env=True, on_cooldown=None, on_unavailable=None):
         if type(max_pages) is not int or not 1 <= max_pages <= 100:
             raise ValueError("max_pages must be between 1 and 100")
-        load_dotenv()
+        if not (0 < timeout <= 15 and 0 < budget <= 180):
+            raise ValueError("Expected bounded request and investigation timeouts")
+        self._timeout = timeout
+        self._budget = budget
+        self._on_cooldown = on_cooldown
+        self._on_unavailable = on_unavailable
+        # Only the CLI's default credential path reads a local .env file.
+        if token is None:
+            load_dotenv()
+            token = os.getenv("GITHUB_TOKEN", "")
         self.headers = {
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": "2026-03-10",
         }
-        token = os.getenv("GITHUB_TOKEN", "").strip()
+        token = token.strip()
         self.authenticated = bool(token)
         if token:
             self.headers["Authorization"] = f"Bearer {token}"
         self.client = httpx.Client(
             base_url="https://api.github.com", headers=self.headers,
-            timeout=15.0, follow_redirects=False, transport=transport,
+            timeout=timeout, follow_redirects=False, transport=transport, trust_env=trust_env,
         )
         self.max_pages = max_pages
         self._cooldowns = {}
@@ -143,10 +200,22 @@ class GitHubClient:
     def begin_investigation(self):
         """Recheck repository visibility for each case, retaining rate limits."""
         self._public = {}
-        self._deadline = time.monotonic() + 180
+        self._restricted = set()
+        self._deadline = time.monotonic() + self._budget
 
-    def _block(self, resource, response, delay):
-        self._cooldowns[resource] = (time.monotonic() + max(delay, 1), response)
+    @property
+    def cooldown_seconds(self) -> float:
+        """Longest outstanding wait, without exposing responses or request headers."""
+        until = max((end for end, _ in self._cooldowns.values()), default=0)
+        return max(0, until - time.monotonic())
+
+    def _block(self, resource, response, observed, delay):
+        until = observed + max(delay, 1)
+        self._cooldowns[resource] = (until, response)
+        # A body can reveal a secondary limit or extend a header-only wait.
+        if self._on_cooldown and response.extensions.get("github_quota") != (observed, delay):
+            # Publish only the monotonic deadline, never the authenticated response.
+            self._on_cooldown(until)
 
     def _request(self, endpoint, params=None, *, payload=None):
         path = _validate_url(endpoint).path
@@ -164,9 +233,10 @@ class GitHubClient:
                             response=limited_response,
                         )
                     del self._cooldowns[key]
-            timeout = min(15, self._deadline - now)
+            timeout = min(self._timeout, self._deadline - now)
             if timeout <= 0:
                 raise RequestBudgetError("Investigation time budget exhausted")
+            body_error = None
             try:
                 if payload is None:
                     request = self.client.build_request("GET", endpoint, params=params, timeout=timeout)
@@ -177,6 +247,8 @@ class GitHubClient:
                     response = self.client.send(request)
                 else:
                     response = self.client.post(endpoint, json=payload, timeout=timeout)
+            except UnreadableGitHubResponse as error:
+                response, body_error = error.response, error.cause
             except httpx.TransportError:
                 if attempt == 2:
                     raise
@@ -184,7 +256,7 @@ class GitHubClient:
                 continue
 
             status = response.status_code
-            delay = _retry_delay(response)
+            observed, delay = _quota_window(response)
             exhausted = response.headers.get("x-ratelimit-remaining") == "0"
             secondary = status in (403, 429) and "secondary rate limit" in response.text.lower()
             limited = status == 429 or (status == 403 and (
@@ -196,12 +268,15 @@ class GitHubClient:
                 if secondary and "retry-after" not in response.headers:
                     wait = max(60, wait)
                 if (limited or status >= 500) and attempt < 2 and wait <= 2:
-                    time.sleep(max(0.25, wait))
+                    pause = max(0.25, wait)
+                    if "github_quota" in response.extensions:
+                        pause = max(0, observed + pause - time.monotonic())
+                    time.sleep(pause)
                     continue
                 # Primary limits are per credential/resource. A shared secondary
                 # cooldown must still stop calls across all resources.
                 primary = exhausted and not secondary and status != 429 and "retry-after" not in response.headers
-                self._block(bucket if primary else "all", response, wait)
+                self._block(bucket if primary else "all", response, observed, wait)
                 if limited:
                     raise GitHubRateLimitError(
                         "GitHub API rate limit reached", request=response.request,
@@ -211,19 +286,36 @@ class GitHubClient:
                 time.sleep(0.25 * 2**attempt)
                 continue
             response.raise_for_status()
+            if body_error is not None:
+                raise body_error
             if status != 200:
                 raise httpx.HTTPStatusError("Unexpected GitHub response",
                                             request=response.request, response=response)
             return response
 
+    def _mark_unavailable(self, key):
+        if self._on_unavailable and key not in self._restricted:
+            self._restricted.add(key)
+            self._public.pop(key, None)
+            self._on_unavailable(key)
+
     def require_public(self, owner, repo):
         owner, repo = parse_repository(f"{owner}/{repo}")
         key = f"{owner}/{repo}".lower()
+        if key in self._restricted:
+            raise PublicRepositoryError("Restricted GitHub repository")
         if key not in self._public:
-            data = self._request(f"/repos/{owner}/{repo}").json()
+            try:
+                data = self._request(f"/repos/{owner}/{repo}").json()
+            except httpx.HTTPStatusError as error:
+                if (not isinstance(error, GitHubRateLimitError)
+                        and error.response.status_code in (403, 404, 410)):
+                    self._mark_unavailable(key)
+                raise
             if (not isinstance(data, dict) or data.get("private") is not False
                     or data.get("visibility", "public") != "public"
                     or str(data.get("full_name")).lower() != key):
+                self._mark_unavailable(key)
                 raise PublicRepositoryError("Expected a public GitHub repository")
             self._public[key] = data
         return self._public[key]
@@ -234,38 +326,95 @@ class GitHubClient:
             self.require_public(path[2], path[3])
             return f"{path[2]}/{path[3]}"
 
+    def _observe_visibility(self, record, slug=None):
+        """A record or its nested repository can revoke a public observation."""
+        if not self._on_unavailable or not isinstance(record, dict):
+            return
+        if (record.get("private") is not True
+                and record.get("visibility") not in ("PRIVATE", "INTERNAL", "private", "internal")):
+            return
+        name = slug or record.get("nameWithOwner") or record.get("full_name")
+        try:
+            owner, repo = parse_repository(name)
+        except ValueError:
+            return
+        self._mark_unavailable(f"{owner}/{repo}".lower())
+
+    def _observe_page(self, rows, slug):
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            self._observe_visibility(row, slug)
+            self._observe_visibility(row.get("repository"), slug)
+            if row.get("event") != "cross-referenced":
+                continue
+            source = row.get("source")
+            issue = source.get("issue") if isinstance(source, dict) else None
+            if not isinstance(issue, dict):
+                continue
+            name = _timeline_source_slug(issue)
+            self._observe_visibility(issue, name)
+            self._observe_visibility(issue.get("repository"), name)
+        if slug.lower() in self._restricted:
+            raise PublicRepositoryError("Restricted GitHub repository")
+
     def get(self, endpoint, params=None):
         slug = self._check_resource(endpoint)
         data = self._request(endpoint, params).json()
         if isinstance(data, dict):
+            if self._on_unavailable:
+                self._observe_visibility(data, slug)
+                self._observe_visibility(data.get("repository"), slug)
+                if isinstance(data.get("base"), dict):
+                    self._observe_visibility(data["base"].get("repo"), slug)
             check_public_record(data, slug)
         return data
 
     def graphql(self, query, variables):
         if not self.authenticated or not query.lstrip().startswith("query"):
             raise ValueError("Expected authenticated GitHub query")
+        slug = None
+        if self._on_unavailable and isinstance(variables, dict) and "owner" in variables and "repo" in variables:
+            slug = f"{variables['owner']}/{variables['repo']}"
+            if slug.lower() in self._restricted:
+                raise PublicRepositoryError("Restricted GitHub repository")
         response = self._request("/graphql", payload={"query": query, "variables": variables})
         result = response.json()
+        data = result.get("data") if isinstance(result, dict) else None
+        repository = data.get("repository") if isinstance(data, dict) else None
+        oversized = False
+        if slug and isinstance(repository, dict):
+            self._observe_visibility(repository, slug)
+            issue = repository.get("issue")
+            links = issue.get("closedByPullRequestsReferences") if isinstance(issue, dict) else None
+            nodes = links.get("nodes") if isinstance(links, dict) else None
+            if isinstance(nodes, list):
+                limit = variables.get("limit", 0)
+                oversized = len(nodes) > limit
+                for node in nodes[:limit]:
+                    if isinstance(node, dict):
+                        self._observe_visibility(node.get("repository"))
         # GitHub can report GraphQL rate limits inside a successful HTTP response.
         errors = result.get("errors") if isinstance(result, dict) else None
         graphql_errors = [e for e in errors if isinstance(e, dict)] if isinstance(errors, list) else []
         secondary = any("secondary rate limit" in str(e.get("message", "")).lower() for e in graphql_errors)
         if secondary or any(e.get("type") == "RATE_LIMITED" for e in graphql_errors):
-            wait = _retry_delay(response) or 60
+            observed, delay = _quota_window(response)
+            wait = delay or 60
             if secondary and "retry-after" not in response.headers:
                 wait = max(60, wait)
-            self._block("all" if secondary else (False, "graphql"), response, wait)
+            self._block("all" if secondary else (False, "graphql"), response, observed, wait)
             # A partial response can also revoke the earlier REST visibility check.
-            data = result.get("data")
-            repository = data.get("repository") if isinstance(data, dict) else None
             if isinstance(repository, dict) and repository.get("visibility") in ("PRIVATE", "INTERNAL"):
                 raise PublicRepositoryError("Restricted GitHub repository")
             raise GitHubRateLimitError("GraphQL rate limit reached", request=response.request,
                                         response=response)
+        if oversized:
+            raise ValueError("Oversized GitHub link connection")
         return result
 
     def _pages(self, endpoint, params):
-        self._check_resource(endpoint)
+        slug = self._check_resource(endpoint)
         query = {"per_page": 100, **(params or {})}
         path = urlsplit(endpoint).path
         allowed = {path.lower()}
@@ -291,8 +440,15 @@ class GitHubClient:
         for _ in range(self.max_pages):
             response = self._request(endpoint, query)
             data = response.json()
+            oversized = isinstance(data, list) and len(data) > query["per_page"]
+            if self._on_unavailable and slug and isinstance(data, list):
+                # Only pass visibility-checked rows to API discovery. The CLI
+                # retains all received rows in its partial evidence.
+                if oversized:
+                    data = data[:query["per_page"]]
+                self._observe_page(data, slug)
             yield data
-            if isinstance(data, list) and len(data) > query["per_page"]:
+            if oversized:
                 raise ValueError("Oversized GitHub page")
             links = response.links
             # HTTPX keys links by relation, silently replacing duplicate entries.
