@@ -1,0 +1,35 @@
+{
+  "name": "contriblens-dashboard",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": "^22.12.0 || >=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "demo": "vite --mode synthetic",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "lint": "biome lint --error-on-warnings src public tests index.html vite.config.ts playwright.config.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "playwright test -c tests/unit",
+    "pretest:browser": "vite build",
+    "test:browser": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "6.0.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@biomejs/biome": "2.6.12",
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  }
+}

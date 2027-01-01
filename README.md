@@ -51,6 +51,15 @@ Run `python -m api` from the repository root. The local server listens at `http:
 - `POST /v1/investigate` accepts `{"url":"https://github.com/owner/repo/issues/123"}` as JSON. Read `result.status`, `result.retrieval_status` and `result.fetched_at` together. Partial evidence always returns Gray.
 - `GET /openapi.json` serves the [OpenAPI contract](docs/openapi.json). See the [integration guide](docs/investigation_api.md) for examples, errors, cache freshness and operating limits.
 
+## Investigation dashboard
+
+Use the [dashboard guide](docs/dashboard.md) for Windows CMD setup, screenshots, tests and an offline demo. The demo runs the real API and classifier against synthetic GitHub responses. After installing the Python requirements and running `npm --prefix frontend ci --ignore-scripts` with Node.js 24, open two terminals at the repository root:
+
+1. Run `.venv\Scripts\python.exe -m frontend.tests.offline_api`.
+2. Run `npm --prefix frontend run demo` and open `http://127.0.0.1:5174`. Try `https://github.com/acme/widget/issues/24` in the form.
+
+For the regular local API, pair `python -m api` with `npm --prefix frontend run dev` at `http://127.0.0.1:5173`. Only the API process needs GitHub access. Never paste a token into the dashboard.
+
 ## Discover and investigate
 
 ```powershell
